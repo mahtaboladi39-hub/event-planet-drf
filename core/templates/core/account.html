@@ -1,0 +1,28 @@
+{% load static %}
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f5ef">
+  <title>حساب من | ایونت پلنت</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Vazirmatn:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'core/css/site.css' %}">
+  <script src="{% static 'core/js/account.js' %}" defer></script>
+</head>
+<body class="account-page">
+  <header class="topbar account-topbar">
+    <a class="brand" href="/" aria-label="ایونت پلنت، صفحه اصلی"><span class="brand-mark">e<span>.</span></span><span>event<span class="brand-light">planet</span></span></a>
+    <nav class="account-nav"><a href="/">کشف رویدادها</a><a class="active" href="/account/">حساب من</a></nav>
+    <div class="nav-actions"><span class="account-user" id="accountUser">در حال بررسی حساب…</span><button class="text-button" id="signOutButton" hidden>خروج</button></div>
+  </header>
+  <main class="wrap account-main">
+    <div class="account-heading"><div><div class="eyebrow muted"><span class="eyebrow-line"></span> فضای شخصی تو</div><h1>رویدادهای من</h1><p>قرارهایی که برایشان ثبت‌نام کرده‌ای اینجا جمع شده‌اند.</p></div><a class="button button-orange" href="/">پیدا کردن رویداد تازه <span>←</span></a></div>
+    <section id="accountMessage" class="account-message" aria-live="polite"><span class="loader"></span><span>در حال بارگذاری ثبت‌نام‌ها…</span></section>
+    <section id="registrationList" class="registration-grid" aria-label="رویدادهای ثبت‌نام‌شده"></section>
+  </main>
+  <footer class="footer wrap"><a class="brand footer-brand" href="/"><span class="brand-mark">e<span>.</span></span><span>event<span class="brand-light">planet</span></span></a><span>قرارهای خوب، از یک سلام شروع می‌شوند.</span><span class="footer-copy">© ۲۰۲۶ EVENT PLANET</span></footer>
+</body>
+</html>

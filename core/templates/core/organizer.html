@@ -1,0 +1,37 @@
+{% load static %}
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f5ef">
+  <title>حساب برگزارکننده | ایونت پلنت</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Vazirmatn:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'core/css/site.css' %}">
+  <script src="{% static 'core/js/organizer.js' %}" defer></script>
+</head>
+<body class="organizer-account-page">
+  <header class="topbar account-topbar">
+    <a class="brand" href="/" aria-label="ایونت پلنت، صفحه اصلی"><span class="brand-mark">e<span>.</span></span><span>event<span class="brand-light">planet</span></span></a>
+    <a class="organizer-back" href="/">بازگشت به رویدادها <span>←</span></a>
+  </header>
+  <main class="organizer-auth-wrap">
+    <section class="organizer-auth-card">
+      <div class="eyebrow muted"><span class="eyebrow-line"></span> برای برگزارکننده‌ها</div>
+      <h1 id="organizerTitle">ورود برگزارکننده</h1>
+      <p class="organizer-intro">مدیر سامانه می‌تواند دسترسی برگزارکنندگی را به همین ایمیل حساب شرکت‌کننده اضافه کند؛ هر دو دسترسی با یک حساب کار می‌کنند.</p>
+      <div class="organizer-tabs"><button class="organizer-tab active" type="button" data-mode="login">ورود برگزارکننده</button></div>
+      <p class="organizer-notice" id="organizerNotice">حساب برگزارکننده باید از قبل توسط مدیر سامانه تأیید شده باشد.</p>
+      <form id="organizerAuthForm">
+        <label class="field-label">ایمیل<input name="email" type="email" autocomplete="email" required placeholder="name@example.com"></label>
+        <label class="field-label">رمز عبور<input name="password" type="password" autocomplete="current-password" minlength="8" required placeholder="رمز عبور"></label>
+        <button class="button button-orange form-submit" id="organizerSubmit" type="submit">ورود به مدیریت رویدادها <span>←</span></button>
+        <p class="form-message" id="organizerMessage" aria-live="polite"></p>
+      </form>
+    </section>
+  </main>
+  <footer class="footer wrap"><a class="brand footer-brand" href="/"><span class="brand-mark">e<span>.</span></span><span>event<span class="brand-light">planet</span></span></a><span>ایده‌ات را به یک قرار خوب تبدیل کن.</span><span class="footer-copy">© ۲۰۲۶ EVENT PLANET</span></footer>
+</body>
+</html>
