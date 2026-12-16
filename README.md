@@ -52,6 +52,7 @@
 | GET | `/registrations/` | شرکت‌کننده | ثبت‌نام‌های خود |
 | DELETE | `/registrations/{id}/` | شرکت‌کننده | لغو ثبت‌نام خود |
 | POST | `/events/{id}/feedback/` | شرکت‌کننده | بازخورد پس از پایان رویداد |
+| GET | `/events/{id}/feedback/` | شرکت‌کننده | مشاهدهٔ بازخورد خود |
 | GET/POST | `/organizer/events/` | برگزارکننده | فهرست رویدادهای خود / ساخت رویداد پیش‌نویس |
 | GET/PATCH/DELETE | `/organizer/events/{id}/` | مالک رویداد | مدیریت رویداد |
 | POST | `/organizer/events/{id}/transition/` | مالک رویداد | تغییر وضعیت با بدنهٔ `{"to":"PUBLISHED"}` |

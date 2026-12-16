@@ -311,11 +311,16 @@ class EventParticipantsView(APIView):
 
 class EventFeedbackView(APIView):
     def get(self, request, event_id):
-        denied = require_role(request, User.Role.ORGANIZER)
-        if denied:
-            return denied
-        event = owned_event(request, event_id)
-        return Response(FeedbackSerializer(event.feedback.select_related("participant"), many=True).data)
+        event = get_object_or_404(Event, pk=event_id)
+        if request.user.role == User.Role.ORGANIZER:
+            if event.organizer_id != request.user.id:
+                return Response({"detail": "Event not found."}, status=status.HTTP_404_NOT_FOUND)
+            feedback = event.feedback.select_related("participant")
+        elif request.user.role == User.Role.PARTICIPANT:
+            feedback = event.feedback.filter(participant=request.user)
+        else:
+            return Response({"detail": "You do not have permission to use this endpoint."}, status=status.HTTP_403_FORBIDDEN)
+        return Response(FeedbackSerializer(feedback, many=True).data)
 
     def post(self, request, event_id):
         denied = require_role(request, User.Role.PARTICIPANT)
