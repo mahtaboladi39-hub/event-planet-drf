@@ -47,7 +47,7 @@ Lists return 20 items per page. Use `?page=2` to request the next page; paginate
 | GET | `/health/` | عمومی | بررسی پاسخ‌گویی API |
 | POST | `/auth/login/` | عمومی | ورود و دریافت token با `username` (ایمیل) و `password` |
 | GET | `/auth/me/` | کاربر واردشده | اطلاعات حساب فعلی |
-| GET | `/events/` | عمومی | فهرست رویدادهای منتشرشده؛ جست‌وجو با `?search=` |
+| GET | `/events/` | عمومی | فهرست رویدادهای منتشرشده؛ جست‌وجو در عنوان و توضیحات با `?search=` |
 | GET | `/events/{id}/` | عمومی | جزئیات رویداد منتشرشده، مراحل و ویژگی‌ها |
 | GET | `/events/{id}/results/` | عمومی | نتایج رویداد پایان‌یافته |
 | POST | `/events/{id}/register/` | شرکت‌کننده | ثبت‌نام در رویداد |

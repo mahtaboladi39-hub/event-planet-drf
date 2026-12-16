@@ -1,5 +1,6 @@
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import IntegrityError, transaction
+from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import generics, status
@@ -56,8 +57,8 @@ class PublicEventListView(generics.ListAPIView):
         events = Event.objects.filter(status=Event.Status.PUBLISHED).select_related("organizer")
         search = self.request.query_params.get("search")
         if search:
-            events = events.filter(title__icontains=search)
-        return events
+            events = events.filter(Q(title__icontains=search) | Q(description__icontains=search))
+        return events.order_by("start_at", "pk")
 
 
 class PublicEventDetailView(generics.RetrieveAPIView):
