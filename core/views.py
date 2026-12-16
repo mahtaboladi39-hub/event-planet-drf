@@ -272,6 +272,22 @@ class RegistrationListView(generics.ListAPIView):
         return denied or super().list(request, *args, **kwargs)
 
 
+class RegistrationCancelView(APIView):
+    def delete(self, request, pk):
+        denied = require_role(request, User.Role.PARTICIPANT)
+        if denied:
+            return denied
+        registration = get_object_or_404(Registration, pk=pk, participant=request.user)
+        with transaction.atomic():
+            Event.objects.select_for_update().get(pk=registration.event_id)
+            registration.refresh_from_db()
+            if registration.status == Registration.Status.CANCELLED:
+                return Response({"detail": "Registration is already cancelled."}, status=status.HTTP_400_BAD_REQUEST)
+            registration.status = Registration.Status.CANCELLED
+            registration.save(update_fields=["status"])
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
 class EventParticipantsView(APIView):
     def get(self, request, event_id):
         denied = require_role(request, User.Role.ORGANIZER)

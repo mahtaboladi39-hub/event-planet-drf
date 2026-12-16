@@ -50,6 +50,7 @@
 | GET | `/events/{id}/results/` | عمومی | نتایج رویداد پایان‌یافته |
 | POST | `/events/{id}/register/` | شرکت‌کننده | ثبت‌نام در رویداد |
 | GET | `/registrations/` | شرکت‌کننده | ثبت‌نام‌های خود |
+| DELETE | `/registrations/{id}/` | شرکت‌کننده | لغو ثبت‌نام خود |
 | POST | `/events/{id}/feedback/` | شرکت‌کننده | بازخورد پس از پایان رویداد |
 | GET/POST | `/organizer/events/` | برگزارکننده | فهرست رویدادهای خود / ساخت رویداد پیش‌نویس |
 | GET/PATCH/DELETE | `/organizer/events/{id}/` | مالک رویداد | مدیریت رویداد |
