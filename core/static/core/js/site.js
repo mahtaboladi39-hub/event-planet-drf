@@ -2,7 +2,7 @@
   const API = "/api/v1";
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
-  const state = { events: [], filter: "all", query: "", user: null, token: localStorage.getItem("eventplanet-token"), authMode: "login", registrations: [] };
+  const state = { events: [], filter: "all", query: "", user: null, token: localStorage.getItem("eventplanet-token"), authMode: "login", registrations: [], editingEvent: null };
   const colors = ["coral", "green", "lilac", "blue", "yellow", "pink"];
   const statusFa = { DRAFT: "پیش‌نویس", PUBLISHED: "در حال ثبت‌نام", CLOSED: "ثبت‌نام بسته", FINISHED: "برگزارشده" };
 
@@ -26,6 +26,10 @@
     if (!value) return { day: "--", month: "به‌زودی", full: "زمان اعلام نشده" };
     const date = new Date(value);
     return { day: new Intl.DateTimeFormat("fa-IR", { day: "2-digit" }).format(date), month: new Intl.DateTimeFormat("fa-IR", { month: "short" }).format(date), full: new Intl.DateTimeFormat("fa-IR", { dateStyle: "medium", timeStyle: "short" }).format(date) };
+  }
+  function localDateTime(value) {
+    const date = new Date(value);
+    return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
   }
   function category(event) {
     const text = `${event.title} ${event.description}`.toLowerCase();
@@ -64,10 +68,10 @@
     $("#eventGrid").innerHTML = events.map((event, index) => {
       const date = dateParts(event.start_at); const full = dateParts(event.end_at).full;
       const description = event.description || "یک قرار تازه با آدم‌های هم‌فکر؛ جزئیات بیشتر را از برگزارکننده بپرس.";
-      const isFull = Number(event.capacity) < 1;
-      return `<article class="event-card" style="animation-delay:${index * 55}ms"><div class="card-art ${colors[index % colors.length]}" data-number="${String(index + 1).padStart(2, "0")}"><span class="event-type">${escapeHTML(category(event))}</span><span class="event-date">${escapeHTML(date.day)} · ${escapeHTML(date.month)}</span></div><div class="card-body"><h3 class="card-title">${escapeHTML(event.title)}</h3><p class="card-desc">${escapeHTML(description)}</p><div class="card-meta"><span>◷ <b>${escapeHTML(date.full)}</b></span><button class="card-action" data-event-id="${event.id}" ${isFull ? "disabled" : ""}>${state.user?.role === "ORGANIZER" ? "جزئیات ↗" : "ثبت‌نام ↗"}</button></div></div></article>`;
+      return `<article class="event-card" style="animation-delay:${index * 55}ms"><div class="card-art ${colors[index % colors.length]}" data-number="${String(index + 1).padStart(2, "0")}"><span class="event-type">${escapeHTML(category(event))}</span><span class="event-date">${escapeHTML(date.day)} · ${escapeHTML(date.month)}</span></div><div class="card-body"><h3 class="card-title">${escapeHTML(event.title)}</h3><p class="card-desc">${escapeHTML(description)}</p><div class="card-meta"><span>◷ <b>${escapeHTML(date.full)}</b></span><span class="card-actions"><button class="card-action" data-detail="${event.id}">جزئیات</button><button class="card-action" data-event-id="${event.id}">${state.user?.role === "ORGANIZER" ? "↗" : "ثبت‌نام ↗"}</button></span></div></div></article>`;
     }).join("");
-    $$(".card-action", $("#eventGrid")).forEach(button => button.addEventListener("click", () => state.user?.role === "ORGANIZER" ? toast("رویدادهای خودت را از میز کار مدیریت کن.") : registerEvent(button.dataset.eventId)));
+    $$("[data-event-id]", $("#eventGrid")).forEach(button => button.addEventListener("click", () => state.user?.role === "ORGANIZER" ? toast("رویدادهای خودت را از میز کار مدیریت کن.") : registerEvent(button.dataset.eventId)));
+    $$("[data-detail]", $("#eventGrid")).forEach(button => button.addEventListener("click", () => showPublicEvent(button.dataset.detail)));
   }
   async function registerEvent(id) {
     if (!state.user) { openModal("authModal"); toast("برای ثبت‌نام اول وارد حسابت شو."); return; }
@@ -88,18 +92,126 @@
       content.innerHTML = `<div class="dashboard-list">${list.map(item => {
         const event = state.user.role === "ORGANIZER" ? item : { title: item.event_title, start_at: item.registered_at, status: item.status };
         const date = dateParts(event.start_at); const status = state.user.role === "ORGANIZER" ? item.status : item.status;
-        const actions = state.user.role === "ORGANIZER" ? organizerAction(item) : item.status === "REGISTERED" ? `<button class="row-action" data-cancel="${item.id}">لغو ثبت‌نام</button>` : "";
-        return `<div class="dashboard-row"><div><h3>${escapeHTML(event.title)}</h3><p>${escapeHTML(date.full)}</p></div><span class="status-tag ${status === "PUBLISHED" || status === "REGISTERED" ? "status-published" : status === "CLOSED" || status === "CANCELLED" ? "status-closed" : ""}">${escapeHTML(statusFa[status] || (status === "REGISTERED" ? "ثبت‌نام شده" : "لغوشده"))}</span>${actions}</div>`;
+        const actions = state.user.role === "ORGANIZER" ? organizerAction(item) : `<span class="row-actions">${item.status === "REGISTERED" ? `<button class="row-action" data-cancel="${item.id}">لغو ثبت‌نام</button>` : ""}${item.status === "REGISTERED" ? `<button class="row-action" data-feedback="${item.event}" data-title="${escapeHTML(item.event_title)}">بازخورد</button><button class="row-action" data-results="${item.event}" data-title="${escapeHTML(item.event_title)}">نتایج</button>` : ""}</span>`;
+        return `<div class="dashboard-row"><div><h3>${escapeHTML(event.title)}</h3><p>${escapeHTML(date.full)}</p></div><span class="status-tag ${status === "PUBLISHED" || status === "REGISTERED" ? "status-published" : status === "CLOSED" || status === "CANCELLED" || status === "FINISHED" ? "status-closed" : ""}">${escapeHTML(statusFa[status] || (status === "REGISTERED" ? "ثبت‌نام شده" : "لغوشده"))}</span>${actions}</div>`;
       }).join("")}</div>`;
       $$("[data-cancel]", content).forEach(button => button.addEventListener("click", () => cancelRegistration(button.dataset.cancel)));
       $$("[data-publish]", content).forEach(button => button.addEventListener("click", () => publishEvent(button.dataset.publish)));
+      $$("[data-edit]", content).forEach(button => button.addEventListener("click", () => editEvent(button.dataset.edit)));
+      $$("[data-delete]", content).forEach(button => button.addEventListener("click", () => deleteEvent(button.dataset.delete)));
+      $$("[data-stages]", content).forEach(button => button.addEventListener("click", () => manageStages(button.dataset.stages)));
+      $$("[data-participants]", content).forEach(button => button.addEventListener("click", () => showParticipants(button.dataset.participants)));
+      $$("[data-feedback-list]", content).forEach(button => button.addEventListener("click", () => showFeedback(button.dataset.feedbackList)));
+      $$("[data-results]", content).forEach(button => button.addEventListener("click", () => showResults(button.dataset.results, button.dataset.title)));
+      $$("[data-feedback]", content).forEach(button => button.addEventListener("click", () => openFeedbackForm(button.dataset.feedback, button.dataset.title)));
     } catch (error) { content.innerHTML = `<div class="dashboard-empty">${escapeHTML(error.message)}</div>`; }
   }
   function organizerAction(event) {
-    if (event.status === "DRAFT") return `<button class="row-action" data-publish="${event.id}">انتشار رویداد ↗</button>`;
-    if (event.status === "PUBLISHED") return `<button class="row-action" data-publish="${event.id}" data-next="CLOSED">بستن ثبت‌نام</button>`;
-    if (event.status === "CLOSED") return `<button class="row-action" data-publish="${event.id}" data-next="FINISHED">پایان رویداد</button>`;
-    return "";
+    const transition = event.status === "DRAFT" ? `<button class="row-action" data-publish="${event.id}">انتشار</button>` : event.status === "PUBLISHED" ? `<button class="row-action" data-publish="${event.id}" data-next="CLOSED">بستن ثبت‌نام</button>` : event.status === "CLOSED" ? `<button class="row-action" data-publish="${event.id}" data-next="FINISHED">پایان رویداد</button>` : "";
+    return `<span class="row-actions">${transition}<button class="row-action" data-edit="${event.id}">ویرایش</button><button class="row-action danger-action" data-delete="${event.id}">حذف</button><button class="row-action" data-stages="${event.id}">مرحله‌ها</button><button class="row-action" data-participants="${event.id}">شرکت‌کننده‌ها</button><button class="row-action" data-feedback-list="${event.id}">بازخوردها</button>${event.status === "FINISHED" ? `<button class="row-action" data-results="${event.id}" data-title="${escapeHTML(event.title)}">نتایج</button>` : ""}</span>`;
+  }
+  function showManage(title, content, eyebrow = "مدیریت رویداد") {
+    $("#manageEyebrow").textContent = eyebrow; $("#manageTitle").textContent = title; $("#manageBody").innerHTML = content; openModal("manageModal");
+  }
+  async function editEvent(id) {
+    try {
+      const event = await request(`/organizer/events/${id}/`);
+      state.editingEvent = id;
+      const form = $("#eventForm"); form.elements.title.value = event.title; form.elements.description.value = event.description || "";
+      form.elements.start_at.value = localDateTime(event.start_at); form.elements.end_at.value = localDateTime(event.end_at); form.elements.capacity.value = event.capacity;
+      $("#eventModalTitle").textContent = "ویرایش رویداد"; $("#eventSubmit").innerHTML = "ذخیرهٔ تغییرات <span>←</span>"; $("#eventMessage").textContent = ""; openModal("eventModal");
+    } catch (error) { toast(error.message); }
+  }
+  async function deleteEvent(id) {
+    if (!window.confirm("این رویداد و اطلاعات وابسته به آن حذف می‌شود. ادامه می‌دهی؟")) return;
+    try { await request(`/organizer/events/${id}/`, { method: "DELETE" }); toast("رویداد حذف شد."); await loadMyEvents(); await loadEvents(); }
+    catch (error) { toast(error.message); }
+  }
+  async function manageStages(eventId) {
+    try {
+      const stages = rows(await request(`/organizer/events/${eventId}/stages/`));
+      const list = stages.length ? `<div class="manage-list">${stages.map(stage => `<article class="manage-item"><div><b>${escapeHTML(stage.order)}. ${escapeHTML(stage.title)}</b><small>${escapeHTML(dateParts(stage.start_at).full)} · ${escapeHTML(stage.speaker || "بدون سخنران")}</small></div><span class="row-actions"><button class="row-action" data-edit-stage="${stage.id}">ویرایش</button><button class="row-action danger-action" data-delete-stage="${stage.id}">حذف</button></span></article>`).join("")}</div>` : '<p class="subtle-note">برای این رویداد هنوز مرحله‌ای نساخته‌ای.</p>';
+      showManage("برنامهٔ رویداد", `${list}<form id="stageForm" class="event-form compact-form" data-event="${eventId}"><h3 class="full-field">افزودن مرحله</h3><input type="hidden" name="stage_id"><label class="field-label">شمارهٔ ترتیب<input name="order" type="number" min="1" required></label><label class="field-label">عنوان مرحله<input name="title" required></label><label class="field-label">شروع<input name="start_at" type="datetime-local" required></label><label class="field-label">پایان<input name="end_at" type="datetime-local" required></label><label class="field-label">سخنران<input name="speaker"></label><label class="field-label">داور<input name="judge"></label><label class="field-label">مربی<input name="coach"></label><label class="field-label full-field">توضیح<textarea name="description" rows="2"></textarea></label><button class="button button-orange form-submit full-field" id="stageSubmit">افزودن مرحله <span>←</span></button><p class="form-message full-field" id="stageMessage" aria-live="polite"></p></form>`);
+      $$("[data-edit-stage]", $("#manageBody")).forEach(button => button.addEventListener("click", () => editStage(eventId, button.dataset.editStage)));
+      $$("[data-delete-stage]", $("#manageBody")).forEach(button => button.addEventListener("click", () => deleteStage(eventId, button.dataset.deleteStage)));
+      $("#stageForm").addEventListener("submit", submitStage);
+    } catch (error) { toast(error.message); }
+  }
+  async function editStage(eventId, stageId) {
+    try {
+      const stage = await request(`/organizer/events/${eventId}/stages/${stageId}/`); const form = $("#stageForm");
+      for (const key of ["order", "title", "description", "speaker", "judge", "coach"]) form.elements[key].value = stage[key] || "";
+      form.elements.start_at.value = localDateTime(stage.start_at); form.elements.end_at.value = localDateTime(stage.end_at); form.elements.stage_id.value = stageId;
+      $("#stageSubmit").innerHTML = "ذخیرهٔ تغییرات <span>←</span>";
+    } catch (error) { toast(error.message); }
+  }
+  async function deleteStage(eventId, stageId) {
+    if (!window.confirm("این مرحله حذف شود؟")) return;
+    try { await request(`/organizer/events/${eventId}/stages/${stageId}/`, { method: "DELETE" }); await manageStages(eventId); toast("مرحله حذف شد."); }
+    catch (error) { toast(error.message); }
+  }
+  async function submitStage(event) {
+    event.preventDefault(); const form = event.currentTarget; const values = Object.fromEntries(new FormData(form)); const stageId = values.stage_id; delete values.stage_id;
+    values.order = Number(values.order); values.start_at = new Date(values.start_at).toISOString(); values.end_at = new Date(values.end_at).toISOString();
+    try { await request(`/organizer/events/${form.dataset.event}/stages/${stageId ? `${stageId}/` : ""}`, { method: stageId ? "PATCH" : "POST", body: JSON.stringify(values) }); toast(stageId ? "مرحله ویرایش شد." : "مرحله اضافه شد."); await manageStages(form.dataset.event); }
+    catch (error) { $("#stageMessage").textContent = error.message; }
+  }
+  async function showParticipants(eventId) {
+    try {
+      const people = rows(await request(`/organizer/events/${eventId}/participants/`));
+      const content = people.length ? `<div class="manage-list">${people.map(person => `<article class="manage-item"><div><b>${escapeHTML(person.name || "بدون نام")}</b><small>${escapeHTML(person.email)} · ${escapeHTML(dateParts(person.registered_at).full)}</small></div><span class="person-number">#${escapeHTML(person.id)}</span></article>`).join("")}</div>` : '<p class="subtle-note">هنوز کسی برای این رویداد ثبت‌نام نکرده است.</p>';
+      showManage(`شرکت‌کننده‌ها · ${people.length}`, content, "آدم‌هایی که به قرار تو پیوسته‌اند");
+    } catch (error) { toast(error.message); }
+  }
+  async function showFeedback(eventId) {
+    try {
+      const feedback = rows(await request(`/organizer/events/${eventId}/feedback/`));
+      const content = feedback.length ? `<div class="manage-list">${feedback.map(item => `<article class="manage-item feedback-item"><div><b>${escapeHTML(item.participant?.name || item.participant?.email || "شرکت‌کننده")} <span class="rating-stars">${"★".repeat(item.rating)}${"☆".repeat(5 - item.rating)}</span></b><small>${escapeHTML(item.comment || "بدون توضیح")}<br>${escapeHTML(dateParts(item.created_at).full)}</small></div></article>`).join("")}</div>` : '<p class="subtle-note">هنوز بازخوردی برای این رویداد ثبت نشده.</p>';
+      showManage(`بازخوردها · ${feedback.length}`, content, "صدای شرکت‌کننده‌ها");
+    } catch (error) { toast(error.message); }
+  }
+  async function openFeedbackForm(eventId, title) {
+    try {
+      const previous = rows(await request(`/events/${eventId}/feedback/`))[0];
+      if (previous) {
+        showManage("ممنون از بازخوردت", `<article class="manage-item feedback-item"><div><b><span class="rating-stars">${"★".repeat(previous.rating)}${"☆".repeat(5 - previous.rating)}</span></b><small>${escapeHTML(previous.comment || "بدون توضیح")}</small></div></article>`, escapeHTML(title || "رویداد"));
+        return;
+      }
+    } catch (error) { toast(error.message); return; }
+    showManage("تجربه‌ات چطور بود؟", `<p class="subtle-note">${escapeHTML(title || "رویداد")}</p><form id="feedbackForm" data-event="${eventId}"><label class="field-label">امتیاز<select name="rating" required><option value="5">۵ ــ عالی بود</option><option value="4">۴ ــ خیلی خوب</option><option value="3">۳ ــ خوب</option><option value="2">۲ ــ می‌توانست بهتر باشد</option><option value="1">۱ ــ راضی نبودم</option></select></label><label class="field-label">نظر تو<textarea name="comment" rows="4" placeholder="چه چیزی برایت خاطره شد؟"></textarea></label><button class="button button-orange form-submit">ثبت بازخورد <span>←</span></button><p class="form-message" id="feedbackMessage" aria-live="polite"></p></form>`, "یک دقیقه برای تعریف تجربه‌ات");
+    $("#feedbackForm").addEventListener("submit", async event => {
+      event.preventDefault(); const form = event.currentTarget; const values = Object.fromEntries(new FormData(form)); values.rating = Number(values.rating);
+      try { await request(`/events/${form.dataset.event}/feedback/`, { method: "POST", body: JSON.stringify(values) }); toast("بازخوردت ثبت شد، ممنون! ❤️"); closeModal("manageModal"); }
+      catch (error) { $("#feedbackMessage").textContent = error.message; }
+    });
+  }
+  async function showResults(eventId, title = "نتایج رویداد") {
+    try {
+      const results = rows(await request(`/events/${eventId}/results/`));
+      let publishForm = "";
+      if (state.user?.role === "ORGANIZER") {
+        const participants = rows(await request(`/organizer/events/${eventId}/participants/`));
+        publishForm = participants.length ? `<form id="resultForm" class="event-form compact-form" data-event="${eventId}"><h3 class="full-field">ثبت یا ویرایش نتیجه</h3><label class="field-label full-field">شرکت‌کننده<select name="participant" required>${participants.map(person => `<option value="${person.id}">${escapeHTML(person.name || person.email)} · #${person.id}</option>`).join("")}</select></label><label class="field-label">رتبه<input name="rank" type="number" min="1"></label><label class="field-label">امتیاز<input name="score" type="number" step="0.01"></label><label class="field-label full-field">یادداشت<textarea name="note" rows="2"></textarea></label><button class="button button-orange form-submit full-field">انتشار نتیجه <span>←</span></button><p class="form-message full-field" id="resultMessage" aria-live="polite"></p></form>` : '<p class="subtle-note">برای انتشار نتیجه، ابتدا باید شرکت‌کننده‌ای با ثبت‌نام فعال وجود داشته باشد.</p>';
+      }
+      const resultList = results.length ? `<div class="manage-list">${results.map(item => `<article class="manage-item"><div><b>${escapeHTML(item.rank ? `رتبهٔ ${item.rank}` : "نتیجه")} · ${escapeHTML(item.participant_name || `شرکت‌کننده ${item.participant}`)}</b><small>${escapeHTML(item.score ?? "بدون امتیاز")}${item.note ? ` · ${escapeHTML(item.note)}` : ""}</small></div></article>`).join("")}</div>` : '<p class="subtle-note">هنوز نتیجه‌ای منتشر نشده.</p>';
+      showManage(title, `${resultList}${publishForm}`, "نتیجه‌های اعلام‌شده");
+      $("#resultForm")?.addEventListener("submit", async event => {
+        event.preventDefault(); const form = event.currentTarget; const values = Object.fromEntries(new FormData(form)); values.participant = Number(values.participant); values.rank = values.rank ? Number(values.rank) : null; values.score = values.score ? Number(values.score) : null;
+        try { await request(`/organizer/events/${form.dataset.event}/results/`, { method: "POST", body: JSON.stringify(values) }); toast("نتیجه منتشر شد."); await showResults(form.dataset.event, title); }
+        catch (error) { $("#resultMessage").textContent = error.message; }
+      });
+    } catch (error) { showManage(title, `<p class="subtle-note">${escapeHTML(error.message.includes("404") ? "نتایج هنوز منتشر نشده‌اند یا رویداد هنوز پایان نیافته است." : error.message)}</p>`, "نتیجه‌های اعلام‌شده"); }
+  }
+  async function showPublicEvent(eventId) {
+    try {
+      const event = await request(`/events/${eventId}/`); const stages = event.stages || []; const attributes = event.attributes || [];
+      const stageList = stages.length ? `<h3 class="manage-subtitle">برنامهٔ رویداد</h3><div class="manage-list">${stages.map(stage => `<article class="manage-item"><div><b>${escapeHTML(stage.order)}. ${escapeHTML(stage.title)}</b><small>${escapeHTML(dateParts(stage.start_at).full)}${stage.speaker ? ` · ${escapeHTML(stage.speaker)}` : ""}</small></div></article>`).join("")}</div>` : "";
+      const attributeList = attributes.length ? `<div class="attribute-list">${attributes.map(item => `<span>${escapeHTML(item.attribute_name)}: <b>${escapeHTML(item.value)}</b></span>`).join("")}</div>` : "";
+      const action = state.user?.role === "PARTICIPANT" ? `<button class="button button-orange" id="detailRegister" data-event="${event.id}">ثبت‌نام در رویداد <span>←</span></button>` : !state.user ? '<button class="button button-orange" id="detailLogin">ورود برای ثبت‌نام <span>←</span></button>' : "";
+      showManage(event.title, `<p class="event-detail-description">${escapeHTML(event.description || "توضیحی برای این رویداد نوشته نشده است.")}</p><div class="event-detail-meta"><span>◷ ${escapeHTML(dateParts(event.start_at).full)}</span><span>⌂ ظرفیت ${escapeHTML(event.capacity)} نفر</span><span>برگزارکننده: ${escapeHTML(event.organizer?.name || event.organizer?.email || "Event Planet")}</span></div>${stageList}${attributeList}${action}`, "جزئیات رویداد");
+      $("#detailRegister")?.addEventListener("click", async buttonEvent => { await registerEvent(buttonEvent.currentTarget.dataset.event); });
+      $("#detailLogin")?.addEventListener("click", () => { closeModal("manageModal"); setAuthMode("login"); openModal("authModal"); });
+    } catch (error) { toast(error.message); }
   }
   async function publishEvent(id) {
     const button = $(`[data-publish="${id}"]`); const next = button?.dataset.next || "PUBLISHED";
@@ -127,7 +239,12 @@
   async function createEvent(form) {
     const message = $("#eventMessage"); const values = Object.fromEntries(new FormData(form));
     values.capacity = Number(values.capacity); values.start_at = new Date(values.start_at).toISOString(); values.end_at = new Date(values.end_at).toISOString(); message.textContent = "";
-    try { await request("/organizer/events/", { method: "POST", body: JSON.stringify(values) }); form.reset(); $("[name=capacity]", form).value = 30; closeModal("eventModal"); toast("پیش‌نویس رویدادت ساخته شد."); await loadMyEvents(); }
+    try {
+      const editing = state.editingEvent;
+      await request(editing ? `/organizer/events/${editing}/` : "/organizer/events/", { method: editing ? "PATCH" : "POST", body: JSON.stringify(values) });
+      state.editingEvent = null; form.reset(); $("[name=capacity]", form).value = 30; $("#eventModalTitle").textContent = "یک رویداد تازه بساز"; $("#eventSubmit").innerHTML = "ساخت پیش‌نویس <span>←</span>";
+      closeModal("eventModal"); toast(editing ? "تغییرات رویداد ذخیره شد." : "پیش‌نویس رویدادت ساخته شد."); await loadMyEvents(); await loadEvents();
+    }
     catch (error) { message.textContent = error.message; }
   }
   async function restoreSession() {
@@ -141,8 +258,8 @@
   $$(".auth-tab").forEach(button => button.addEventListener("click", () => setAuthMode(button.dataset.authMode)));
   $("#authForm").addEventListener("submit", event => { event.preventDefault(); authenticate(event.currentTarget); });
   $("#eventForm").addEventListener("submit", event => { event.preventDefault(); createEvent(event.currentTarget); });
-  $("#organizerCta").addEventListener("click", () => { if (!state.user) { setAuthMode("register"); $("#roleField").hidden = false; $("[name=role]").value = "ORGANIZER"; openModal("authModal"); } else if (state.user.role === "ORGANIZER") openModal("eventModal"); else toast("برای ساخت رویداد با حساب برگزارکننده وارد شو."); });
-  $("#createEventBtn").addEventListener("click", () => openModal("eventModal"));
+  $("#organizerCta").addEventListener("click", () => { if (!state.user) { setAuthMode("register"); $("#roleField").hidden = false; $("[name=role]").value = "ORGANIZER"; openModal("authModal"); } else if (state.user.role === "ORGANIZER") { state.editingEvent = null; $("#eventForm").reset(); $("[name=capacity]", $("#eventForm")).value = 30; $("#eventModalTitle").textContent = "یک رویداد تازه بساز"; $("#eventSubmit").innerHTML = "ساخت پیش‌نویس <span>←</span>"; openModal("eventModal"); } else toast("برای ساخت رویداد با حساب برگزارکننده وارد شو."); });
+  $("#createEventBtn").addEventListener("click", () => { state.editingEvent = null; $("#eventForm").reset(); $("[name=capacity]", $("#eventForm")).value = 30; $("#eventModalTitle").textContent = "یک رویداد تازه بساز"; $("#eventSubmit").innerHTML = "ساخت پیش‌نویس <span>←</span>"; openModal("eventModal"); });
   $("#myEventsBtn").addEventListener("click", () => { loadMyEvents(); $("#dashboard").scrollIntoView({ behavior: "smooth" }); });
   $("#accountButton").addEventListener("click", () => signOut());
   $$("[data-close]").forEach(button => button.addEventListener("click", () => closeModal(button.dataset.close)));
