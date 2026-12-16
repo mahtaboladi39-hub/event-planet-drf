@@ -71,4 +71,4 @@ Lists return 20 items per page. Use `?page=2` to request the next page; paginate
 
 ## ساختار
 
-برای ساده‌ماندن پروژه، مدل‌ها و APIها در اپ `core` قرار دارند. مدل کاربر سفارشی، رویداد، مرحله، ویژگی، ثبت‌نام، بازخورد و نتیجه در `core/models.py` هستند؛ مسیرها در `config/urls.py` تعریف شده‌اند.
+مدل‌ها برای ساده‌ماندن در اپ `core` هستند. فایل‌های API طبق کاربرد در `core/api/` جدا شده‌اند: `auth.py`, `events.py`, `registrations.py` و `organizer.py`. مسیرها در `core/api/urls.py` قرار دارند و از `config/urls.py` اضافه می‌شوند.
