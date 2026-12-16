@@ -1,0 +1,47 @@
+{% load static %}
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f5ef">
+  <meta name="description" content="رویدادهای تازه را پیدا کن، ثبت‌نام کن و تجربه‌ات را بساز.">
+  <title>ایونت پلنت | قرارهای تازه</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Vazirmatn:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'core/css/site.css' %}">
+  <script src="{% static 'core/js/site.js' %}" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#home" aria-label="ایونت پلنت، صفحه اصلی"><span class="brand-mark">e<span>.</span></span><span>event<span class="brand-light">planet</span></span></a>
+    <nav class="main-nav" aria-label="ناوبری اصلی"><a class="nav-link active" href="#events">کشف رویدادها</a><a class="nav-link" href="#about">درباره ما</a></nav>
+    <div class="nav-actions"><button class="text-button" id="myEventsBtn" hidden>رویدادهای من</button><button class="button button-dark" id="authOpen">ورود / ثبت‌نام</button><button class="avatar-button" id="accountButton" hidden aria-label="خروج از حساب"></button></div>
+  </header>
+
+  <main id="home">
+    <section class="hero wrap">
+      <div class="hero-copy"><div class="eyebrow"><span class="live-dot"></span> فصل تازه، آدم‌های تازه</div><h1>قرار بعدی‌ات<br>شاید <span class="underlined">همین‌جا</span> باشد<span class="period">.</span></h1><p class="hero-lede">از یک دورهمی کوچک تا یک ایدهٔ بزرگ؛ جایی برای پیدا کردن رویدادهایی که به روزت رنگ می‌دهند.</p><a class="button button-orange" href="#events">دیدن رویدادها <span aria-hidden="true">←</span></a><div class="hero-foot"><div class="avatar-stack" aria-hidden="true"><i>ر</i><i>م</i><i>آ</i><b>+</b></div><span>آدم‌های کنجکاو اینجا جمع می‌شوند</span></div></div>
+      <div class="hero-art" aria-label="تصویرسازی انتزاعی رویداد و ارتباط آدم‌ها" role="img"><div class="art-sun"></div><div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div><div class="art-ring"></div><div class="art-ticket"><span class="ticket-kicker">YOUR NEXT<br>GOOD THING</span><b>۰۱</b><span class="ticket-line"></span><small>یک اتفاق خوب<br>از این‌جا شروع می‌شود</small></div><div class="art-sticker sticker-one">meet<br>someone<br>new ↗</div><div class="art-sticker sticker-two">خارج از<br>روزمرگی</div><span class="spark spark-a">✳</span><span class="spark spark-b">✦</span><span class="spark spark-c">✳</span><div class="art-shadow"></div></div>
+      <div class="hero-index"><span>01 / 03</span><span class="index-line"></span><span>FIND YOUR PEOPLE</span></div>
+    </section>
+
+    <section class="event-section wrap" id="events">
+      <div class="section-heading"><div><div class="eyebrow muted"><span class="eyebrow-line"></span> برنامه‌های پیش رو</div><h2>یه چیزی برای <span>حال خوب</span></h2></div><a class="arrow-link" href="#eventGrid">همهٔ رویدادها <span>←</span></a></div>
+      <div class="filters"><label class="search-box"><span class="search-icon">⌕</span><input id="searchInput" type="search" placeholder="دنبال چی می‌گردی؟" autocomplete="off"><kbd>↵</kbd></label><div class="filter-pills"><button class="filter-pill selected" data-filter="all">همه</button><button class="filter-pill" data-filter="soon">به‌زودی</button></div><div class="result-count" id="eventCount">در حال پیدا کردن اتفاق‌های خوب…</div></div>
+      <div class="event-grid" id="eventGrid"><div class="loading-card"><span class="loader"></span><p>داریم رویدادها را پیدا می‌کنیم…</p></div></div>
+      <div class="empty-state" id="emptyState" hidden><span>✳</span><h3>هنوز چیزی اینجا نیست</h3><p>با یک جست‌وجوی دیگر، شاید قرار بعدی‌ات را پیدا کنی.</p></div>
+    </section>
+
+    <section class="organizer-banner wrap" id="about"><div class="banner-spark">✳</div><div><div class="eyebrow banner-eyebrow">نوبت توئه که جمع رو بسازی</div><h2>یه ایده داری؟<br>آدم‌ها منتظرشن.</h2><p>رویدادت را بساز، آدم‌های هم‌فکر را پیدا کن و قصه را شروع کن.</p></div><button class="button button-cream" id="organizerCta">ساخت رویداد <span>↖</span></button><span class="banner-index">EVENT<br>PLANET®</span></section>
+    <section class="dashboard wrap" id="dashboard" hidden><div class="section-heading"><div><div class="eyebrow muted"><span class="eyebrow-line"></span> میز کار تو</div><h2 id="dashboardTitle">رویدادهای من</h2></div><button class="button button-orange" id="createEventBtn">+ رویداد تازه</button></div><div id="dashboardContent" class="dashboard-content"></div></section>
+  </main>
+
+  <footer class="footer wrap"><a class="brand footer-brand" href="#home"><span class="brand-mark">e<span>.</span></span><span>event<span class="brand-light">planet</span></span></a><span>قرارهای خوب، از یک سلام شروع می‌شوند.</span><span class="footer-copy">© ۲۰۲۶ EVENT PLANET</span></footer>
+
+  <div class="modal-backdrop" id="authModal" hidden><section class="modal" role="dialog" aria-modal="true" aria-labelledby="authTitle"><button class="modal-close" data-close="authModal" aria-label="بستن">×</button><div class="modal-mark">e.</div><div class="eyebrow muted">خوش اومدی به جمع ما</div><h2 id="authTitle">از همین‌جا شروع کن</h2><div class="auth-tabs"><button class="auth-tab active" data-auth-mode="login">ورود</button><button class="auth-tab" data-auth-mode="register">ساخت حساب</button></div><form id="authForm"><label class="field-label" id="nameField" hidden>اسم و فامیل<input name="name" autocomplete="name" placeholder="مثلاً سارا احمدی"></label><label class="field-label">ایمیل<input name="email" type="email" autocomplete="email" required placeholder="name@example.com"></label><label class="field-label">رمز عبور<input name="password" type="password" autocomplete="current-password" minlength="8" required placeholder="حداقل ۸ کاراکتر"></label><label class="field-label" id="roleField" hidden>می‌خواهم حسابم برای<select name="role"><option value="PARTICIPANT">شرکت در رویدادها</option><option value="ORGANIZER">برگزاری رویدادها</option></select></label><button class="button button-orange form-submit" id="authSubmit">ورود به حساب <span>←</span></button><p class="form-message" id="authMessage" aria-live="polite"></p></form></section></div>
+  <div class="modal-backdrop" id="eventModal" hidden><section class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="eventModalTitle"><button class="modal-close" data-close="eventModal" aria-label="بستن">×</button><div class="eyebrow muted">ایده‌ات را به قرار تبدیل کن</div><h2 id="eventModalTitle">یک رویداد تازه بساز</h2><form id="eventForm" class="event-form"><label class="field-label full-field">اسم رویداد<input name="title" required maxlength="200" placeholder="مثلاً صبحانه و ایده‌های بزرگ"></label><label class="field-label full-field">توضیح کوتاه<textarea name="description" rows="3" placeholder="قرار است چه اتفاقی بیفتد؟"></textarea></label><label class="field-label">شروع رویداد<input name="start_at" type="datetime-local" required></label><label class="field-label">پایان رویداد<input name="end_at" type="datetime-local" required></label><label class="field-label">ظرفیت<input name="capacity" type="number" min="1" value="30" required></label><button class="button button-orange form-submit full-field">ساخت پیش‌نویس <span>←</span></button><p class="form-message full-field" id="eventMessage" aria-live="polite"></p></form></section></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
