@@ -17,19 +17,22 @@
   <header class="topbar">
     <a class="brand" href="#home" aria-label="ایونت پلنت، صفحه اصلی"><span class="brand-mark">e<span>.</span></span><span>event<span class="brand-light">planet</span></span></a>
     <nav class="main-nav" aria-label="ناوبری اصلی"><a class="nav-link active" href="#events">کشف رویدادها</a><a class="nav-link" href="#about">درباره ما</a></nav>
-    <div class="nav-actions"><button class="text-button" id="myEventsBtn" hidden>رویدادهای من</button><button class="button button-dark" id="authOpen">ورود / ثبت‌نام</button><button class="avatar-button" id="accountButton" hidden aria-label="خروج از حساب"></button></div>
+    <div class="nav-actions"><button class="text-button" id="myEventsBtn" hidden>رویدادهای من</button><button class="button button-create" id="headerOrganizerCta">＋ برگزاری رویداد</button><button class="button button-dark" id="authOpen">ورود</button><button class="avatar-button" id="accountButton" hidden aria-label="خروج از حساب"></button></div>
   </header>
 
   <main id="home">
     <section class="hero wrap">
-      <div class="hero-copy"><div class="eyebrow"><span class="live-dot"></span> فصل تازه، آدم‌های تازه</div><h1>قرار بعدی‌ات<br>شاید <span class="underlined">همین‌جا</span> باشد<span class="period">.</span></h1><p class="hero-lede">از یک دورهمی کوچک تا یک ایدهٔ بزرگ؛ جایی برای پیدا کردن رویدادهایی که به روزت رنگ می‌دهند.</p><a class="button button-orange" href="#events">دیدن رویدادها <span aria-hidden="true">←</span></a><div class="hero-foot"><div class="avatar-stack" aria-hidden="true"><i>ر</i><i>م</i><i>آ</i><b>+</b></div><span>آدم‌های کنجکاو اینجا جمع می‌شوند</span></div></div>
-      <div class="hero-art" aria-label="تصویرسازی انتزاعی رویداد و ارتباط آدم‌ها" role="img"><div class="art-sun"></div><div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div><div class="art-ring"></div><div class="art-ticket"><span class="ticket-kicker">YOUR NEXT<br>GOOD THING</span><b>۰۱</b><span class="ticket-line"></span><small>یک اتفاق خوب<br>از این‌جا شروع می‌شود</small></div><div class="art-sticker sticker-one">meet<br>someone<br>new ↗</div><div class="art-sticker sticker-two">خارج از<br>روزمرگی</div><span class="spark spark-a">✳</span><span class="spark spark-b">✦</span><span class="spark spark-c">✳</span><div class="art-shadow"></div></div>
-      <div class="hero-index"><span>01 / 03</span><span class="index-line"></span><span>FIND YOUR PEOPLE</span></div>
+      <div class="hero-copy"><div class="eyebrow"><span class="live-dot"></span> جایی برای قرارهای تازه</div><h1>رویداد بعدی‌ات را<br><span class="underlined">اینجا پیدا کن</span><span class="period">.</span></h1><p class="hero-lede">کارگاه، دورهمی یا یک تجربهٔ تازه؛ برنامه‌ای را پیدا کن که با حال‌وهوایت جور است.</p>
+        <div class="hero-search"><span class="search-icon">⌕</span><input id="searchInput" type="search" placeholder="نام رویداد، موضوع یا برگزارکننده…" autocomplete="off"><a class="button button-orange" href="#events">جست‌وجو <span aria-hidden="true">⌕</span></a></div>
+        <div class="hero-browse"><span>پیشنهاد می‌کنیم:</span><button class="suggestion-chip" data-query="کارگاه">کارگاه</button><button class="suggestion-chip" data-query="هنر">هنر و فرهنگ</button><button class="suggestion-chip" data-query="فناوری">فناوری</button><button class="suggestion-chip" data-query="دورهمی">دورهمی</button></div>
+        <div class="hero-filter filter-pills"><button class="filter-pill selected" data-filter="all">همهٔ رویدادها</button><button class="filter-pill" data-filter="soon">به‌زودی</button></div>
+      </div>
+      <div class="hero-side" aria-hidden="true"><div class="hero-shape shape-large"></div><div class="hero-shape shape-small"></div><div class="hero-note note-top">یک قرار خوب<br><b>از این‌جا شروع می‌شود</b></div><div class="hero-note note-bottom"><span>EVENT PLANET</span><b>برای آدم‌هایی<br>که دنبال تجربه‌اند.</b><i>✳</i></div><span class="hero-star star-one">✳</span><span class="hero-star star-two">✦</span><span class="hero-side-caption">DISCOVER / MEET / EXPERIENCE</span></div>
     </section>
 
     <section class="event-section wrap" id="events">
-      <div class="section-heading"><div><div class="eyebrow muted"><span class="eyebrow-line"></span> برنامه‌های پیش رو</div><h2>یه چیزی برای <span>حال خوب</span></h2></div><a class="arrow-link" href="#eventGrid">همهٔ رویدادها <span>←</span></a></div>
-      <div class="filters"><label class="search-box"><span class="search-icon">⌕</span><input id="searchInput" type="search" placeholder="دنبال چی می‌گردی؟" autocomplete="off"><kbd>↵</kbd></label><div class="filter-pills"><button class="filter-pill selected" data-filter="all">همه</button><button class="filter-pill" data-filter="soon">به‌زودی</button></div><div class="result-count" id="eventCount">در حال پیدا کردن اتفاق‌های خوب…</div></div>
+      <div class="section-heading"><div><div class="eyebrow muted"><span class="eyebrow-line"></span> انتخاب‌های پیش رو</div><h2>رویدادهای <span>پیشنهادی</span></h2></div><a class="arrow-link" href="#eventGrid">دیدن همه <span>←</span></a></div>
+      <div class="filters"><div class="result-count" id="eventCount">در حال پیدا کردن رویدادها…</div><span class="sort-note">تازه‌ترین برنامه‌های منتشرشده</span></div>
       <div class="event-grid" id="eventGrid"><div class="loading-card"><span class="loader"></span><p>داریم رویدادها را پیدا می‌کنیم…</p></div></div>
       <div class="empty-state" id="emptyState" hidden><span>✳</span><h3>هنوز چیزی اینجا نیست</h3><p>با یک جست‌وجوی دیگر، شاید قرار بعدی‌ات را پیدا کنی.</p></div>
     </section>

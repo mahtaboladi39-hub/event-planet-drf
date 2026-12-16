@@ -253,12 +253,15 @@
     catch { signOut(false); }
   }
   $("#searchInput").addEventListener("input", event => { state.query = event.target.value; drawEvents(); });
+  $$(".suggestion-chip").forEach(button => button.addEventListener("click", () => { $("#searchInput").value = button.dataset.query; state.query = button.dataset.query; drawEvents(); document.querySelector("#events").scrollIntoView({ behavior: "smooth" }); }));
   $$(".filter-pill").forEach(button => button.addEventListener("click", () => { state.filter = button.dataset.filter; $$(".filter-pill").forEach(item => item.classList.toggle("selected", item === button)); drawEvents(); }));
   $("#authOpen").addEventListener("click", () => { setAuthMode("login"); openModal("authModal"); });
   $$(".auth-tab").forEach(button => button.addEventListener("click", () => setAuthMode(button.dataset.authMode)));
   $("#authForm").addEventListener("submit", event => { event.preventDefault(); authenticate(event.currentTarget); });
   $("#eventForm").addEventListener("submit", event => { event.preventDefault(); createEvent(event.currentTarget); });
-  $("#organizerCta").addEventListener("click", () => { if (!state.user) { setAuthMode("register"); $("#roleField").hidden = false; $("[name=role]").value = "ORGANIZER"; openModal("authModal"); } else if (state.user.role === "ORGANIZER") { state.editingEvent = null; $("#eventForm").reset(); $("[name=capacity]", $("#eventForm")).value = 30; $("#eventModalTitle").textContent = "یک رویداد تازه بساز"; $("#eventSubmit").innerHTML = "ساخت پیش‌نویس <span>←</span>"; openModal("eventModal"); } else toast("برای ساخت رویداد با حساب برگزارکننده وارد شو."); });
+  const organizerCta = () => { if (!state.user) { setAuthMode("register"); $("#roleField").hidden = false; $("[name=role]").value = "ORGANIZER"; openModal("authModal"); } else if (state.user.role === "ORGANIZER") { state.editingEvent = null; $("#eventForm").reset(); $("[name=capacity]", $("#eventForm")).value = 30; $("#eventModalTitle").textContent = "یک رویداد تازه بساز"; $("#eventSubmit").innerHTML = "ساخت پیش‌نویس <span>←</span>"; openModal("eventModal"); } else toast("برای ساخت رویداد با حساب برگزارکننده وارد شو."); };
+  $("#organizerCta").addEventListener("click", organizerCta);
+  $("#headerOrganizerCta").addEventListener("click", organizerCta);
   $("#createEventBtn").addEventListener("click", () => { state.editingEvent = null; $("#eventForm").reset(); $("[name=capacity]", $("#eventForm")).value = 30; $("#eventModalTitle").textContent = "یک رویداد تازه بساز"; $("#eventSubmit").innerHTML = "ساخت پیش‌نویس <span>←</span>"; openModal("eventModal"); });
   $("#myEventsBtn").addEventListener("click", () => { loadMyEvents(); $("#dashboard").scrollIntoView({ behavior: "smooth" }); });
   $("#accountButton").addEventListener("click", () => signOut());
