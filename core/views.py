@@ -125,7 +125,7 @@ class EventStageListCreateView(APIView):
         if denied:
             return denied
         event = owned_event(request, event_id)
-        serializer = StageSerializer(data=request.data)
+        serializer = StageSerializer(data=request.data, context={"event": event})
         serializer.is_valid(raise_exception=True)
         try:
             stage = serializer.save(event=event)

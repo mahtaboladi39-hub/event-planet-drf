@@ -74,6 +74,9 @@ class StageSerializer(serializers.ModelSerializer):
         end_at = attrs.get("end_at", getattr(self.instance, "end_at", None))
         if start_at and end_at and end_at <= start_at:
             raise serializers.ValidationError({"end_at": "End time must be after start time."})
+        event = self.context.get("event", getattr(self.instance, "event", None))
+        if event and start_at and end_at and (start_at < event.start_at or end_at > event.end_at):
+            raise serializers.ValidationError("Stage dates must fall within the event dates.")
         return attrs
 
 

@@ -96,6 +96,9 @@ class Stage(models.Model):
     def clean(self):
         if self.end_at and self.start_at and self.end_at <= self.start_at:
             raise ValidationError({"end_at": "End time must be after start time."})
+        if self.event_id and self.start_at and self.end_at:
+            if self.start_at < self.event.start_at or self.end_at > self.event.end_at:
+                raise ValidationError("Stage dates must fall within the event dates.")
 
 
 class Attribute(models.Model):
