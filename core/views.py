@@ -55,7 +55,7 @@ class PublicEventListView(generics.ListAPIView):
 class PublicEventDetailView(generics.RetrieveAPIView):
     serializer_class = EventSerializer
     permission_classes = [AllowAny]
-    queryset = Event.objects.filter(status__in=[Event.Status.PUBLISHED, Event.Status.FINISHED]).select_related("organizer").prefetch_related("stages", "attribute_values__attribute")
+    queryset = Event.objects.filter(status=Event.Status.PUBLISHED).select_related("organizer").prefetch_related("stages", "attribute_values__attribute")
 
 
 class OrganizerEventListCreateView(generics.ListCreateAPIView):
