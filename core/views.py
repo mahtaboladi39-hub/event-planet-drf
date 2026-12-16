@@ -35,6 +35,13 @@ class SignupView(generics.CreateAPIView):
     permission_classes = [AllowAny]
 
 
+class HealthView(APIView):
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        return Response({"status": "ok"})
+
+
 class MeView(APIView):
     def get(self, request):
         return Response(UserSerializer(request.user).data)

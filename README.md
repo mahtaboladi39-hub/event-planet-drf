@@ -42,6 +42,7 @@
 | Method | Path | دسترسی | کاربرد |
 |---|---|---|---|
 | POST | `/auth/register/` | عمومی | ساخت حساب با `email`, `password`, `name`, `role` |
+| GET | `/health/` | عمومی | بررسی پاسخ‌گویی API |
 | POST | `/auth/login/` | عمومی | ورود و دریافت token با `username` (ایمیل) و `password` |
 | GET | `/auth/me/` | کاربر واردشده | اطلاعات حساب فعلی |
 | GET | `/events/` | عمومی | فهرست رویدادهای منتشرشده؛ جست‌وجو با `?search=` |

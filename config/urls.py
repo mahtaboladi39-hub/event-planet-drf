@@ -12,6 +12,7 @@ from core.views import (
     EventStageDetailView,
     EventStageListCreateView,
     EventTransitionView,
+    HealthView,
     MeView,
     PublicEventDetailView,
     PublicEventListView,
@@ -25,6 +26,7 @@ from core.views import (
 
 urlpatterns = [
     path("admin/", admin.site.urls),
+    path("api/v1/health/", HealthView.as_view(), name="health"),
     path("api/v1/auth/register/", SignupView.as_view(), name="register"),
     path("api/v1/auth/login/", obtain_auth_token, name="login"),
     path("api/v1/auth/me/", MeView.as_view(), name="me"),
