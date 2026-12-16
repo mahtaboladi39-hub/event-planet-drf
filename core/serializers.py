@@ -1,4 +1,6 @@
 from django.utils.text import slugify
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 
 from .models import Attribute, Event, EventAttributeValue, EventResult, Feedback, Registration, Stage, User
@@ -17,6 +19,14 @@ class SignupSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = ["id", "email", "password", "name", "role"]
+
+    def validate(self, attrs):
+        user = User(email=attrs.get("email", ""), name=attrs.get("name", ""))
+        try:
+            validate_password(attrs["password"], user=user)
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError({"password": exc.messages})
+        return attrs
 
     def create(self, validated_data):
         password = validated_data.pop("password")
