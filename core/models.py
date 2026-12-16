@@ -1,0 +1,178 @@
+from django.contrib.auth.base_user import BaseUserManager
+from django.contrib.auth.models import AbstractUser
+from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator, MinValueValidator
+from django.db import models
+
+
+class UserManager(BaseUserManager):
+    use_in_migrations = True
+
+    def create_user(self, email, password=None, **extra_fields):
+        if not email:
+            raise ValueError("Email is required")
+        user = self.model(email=self.normalize_email(email), **extra_fields)
+        user.set_password(password)
+        user.save(using=self._db)
+        return user
+
+    def create_superuser(self, email, password=None, **extra_fields):
+        extra_fields.setdefault("is_staff", True)
+        extra_fields.setdefault("is_superuser", True)
+        extra_fields.setdefault("role", User.Role.ORGANIZER)
+        return self.create_user(email, password, **extra_fields)
+
+
+class User(AbstractUser):
+    class Role(models.TextChoices):
+        PARTICIPANT = "PARTICIPANT", "Participant"
+        ORGANIZER = "ORGANIZER", "Organizer"
+
+    username = None
+    email = models.EmailField(unique=True)
+    name = models.CharField(max_length=150, blank=True)
+    role = models.CharField(max_length=20, choices=Role.choices, default=Role.PARTICIPANT)
+
+    USERNAME_FIELD = "email"
+    REQUIRED_FIELDS = []
+    objects = UserManager()
+
+    def __str__(self):
+        return self.email
+
+
+class Event(models.Model):
+    class Status(models.TextChoices):
+        DRAFT = "DRAFT", "Draft"
+        PUBLISHED = "PUBLISHED", "Published"
+        CLOSED = "CLOSED", "Closed"
+        FINISHED = "FINISHED", "Finished"
+
+    title = models.CharField(max_length=200)
+    description = models.TextField(blank=True)
+    start_at = models.DateTimeField()
+    end_at = models.DateTimeField()
+    capacity = models.PositiveIntegerField(validators=[MinValueValidator(1)])
+    organizer = models.ForeignKey(User, on_delete=models.CASCADE, related_name="events")
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.DRAFT)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def clean(self):
+        if self.end_at and self.start_at and self.end_at <= self.start_at:
+            raise ValidationError({"end_at": "End time must be after start time."})
+
+    def transition_to(self, new_status):
+        allowed = {
+            self.Status.DRAFT: self.Status.PUBLISHED,
+            self.Status.PUBLISHED: self.Status.CLOSED,
+            self.Status.CLOSED: self.Status.FINISHED,
+        }
+        if allowed.get(self.status) != new_status:
+            raise ValidationError("This event status change is not allowed.")
+        self.status = new_status
+        self.save(update_fields=["status", "updated_at"])
+
+    def __str__(self):
+        return self.title
+
+
+class Stage(models.Model):
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name="stages")
+    order = models.PositiveIntegerField(validators=[MinValueValidator(1)])
+    title = models.CharField(max_length=200)
+    description = models.TextField(blank=True)
+    start_at = models.DateTimeField()
+    end_at = models.DateTimeField()
+    speaker = models.CharField(max_length=150, blank=True)
+    judge = models.CharField(max_length=150, blank=True)
+    coach = models.CharField(max_length=150, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["order"]
+        constraints = [models.UniqueConstraint(fields=["event", "order"], name="unique_stage_order_per_event")]
+
+    def clean(self):
+        if self.end_at and self.start_at and self.end_at <= self.start_at:
+            raise ValidationError({"end_at": "End time must be after start time."})
+
+
+class Attribute(models.Model):
+    class ValueType(models.TextChoices):
+        STRING = "STRING", "String"
+        INTEGER = "INTEGER", "Integer"
+        BOOLEAN = "BOOLEAN", "Boolean"
+        DATE = "DATE", "Date"
+
+    name = models.CharField(max_length=100, unique=True)
+    slug = models.SlugField(max_length=110, unique=True)
+    value_type = models.CharField(max_length=10, choices=ValueType.choices)
+    description = models.CharField(max_length=250, blank=True)
+
+    def __str__(self):
+        return self.name
+
+
+class EventAttributeValue(models.Model):
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name="attribute_values")
+    attribute = models.ForeignKey(Attribute, on_delete=models.CASCADE, related_name="event_values")
+    value_str = models.TextField(null=True, blank=True)
+    value_int = models.IntegerField(null=True, blank=True)
+    value_bool = models.BooleanField(null=True, blank=True)
+    value_date = models.DateField(null=True, blank=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["event", "attribute"], name="unique_attribute_per_event")]
+
+    def clean(self):
+        values = {
+            Attribute.ValueType.STRING: self.value_str,
+            Attribute.ValueType.INTEGER: self.value_int,
+            Attribute.ValueType.BOOLEAN: self.value_bool,
+            Attribute.ValueType.DATE: self.value_date,
+        }
+        present = [kind for kind, value in values.items() if value is not None]
+        if present != [self.attribute.value_type]:
+            raise ValidationError("Set exactly one value matching the attribute type.")
+
+
+class Registration(models.Model):
+    class Status(models.TextChoices):
+        REGISTERED = "REGISTERED", "Registered"
+        CANCELLED = "CANCELLED", "Cancelled"
+
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name="registrations")
+    participant = models.ForeignKey(User, on_delete=models.CASCADE, related_name="registrations")
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.REGISTERED)
+    registered_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["event", "participant"], name="unique_registration_per_event")]
+
+
+class Feedback(models.Model):
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name="feedback")
+    participant = models.ForeignKey(User, on_delete=models.CASCADE, related_name="feedback")
+    rating = models.PositiveSmallIntegerField(validators=[MinValueValidator(1), MaxValueValidator(5)])
+    comment = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["event", "participant"], name="unique_feedback_per_event")]
+
+    def clean(self):
+        if self.rating > 5:
+            raise ValidationError({"rating": "Rating must be between 1 and 5."})
+
+
+class EventResult(models.Model):
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name="results")
+    participant = models.ForeignKey(User, on_delete=models.CASCADE, related_name="event_results")
+    rank = models.PositiveIntegerField(null=True, blank=True)
+    score = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    note = models.TextField(blank=True)
+    published_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["event", "participant"], name="unique_result_per_participant")]
