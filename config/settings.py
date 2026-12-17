@@ -1,11 +1,44 @@
 import os
 from pathlib import Path
+from django.core.exceptions import ImproperlyConfigured
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-SECRET_KEY = os.getenv("SECRET_KEY", "unsafe-development-key-change-me")
-DEBUG = os.getenv("DEBUG", "False").lower() in {"1", "true", "yes"}
-ALLOWED_HOSTS = [host.strip() for host in os.getenv("ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if host.strip()]
+APP_ENV = os.getenv("APP_ENV", "development").strip().lower()
+if APP_ENV not in {"development", "production"}:
+    raise ImproperlyConfigured("APP_ENV must be either development or production.")
+
+debug_value = os.getenv("DEBUG", "").strip().lower()
+if debug_value and debug_value not in {"1", "true", "yes", "0", "false", "no"}:
+    raise ImproperlyConfigured("DEBUG must be True or False.")
+DEBUG = debug_value in {"1", "true", "yes"} if debug_value else APP_ENV == "development"
+if APP_ENV == "production" and DEBUG:
+    raise ImproperlyConfigured("DEBUG must be False in production.")
+
+SECRET_KEY = os.getenv("SECRET_KEY", "").strip()
+if not SECRET_KEY:
+    if APP_ENV == "production":
+        raise ImproperlyConfigured("SECRET_KEY is required in production.")
+    SECRET_KEY = "unsafe-development-key-change-me"
+if APP_ENV == "production" and (
+    len(SECRET_KEY) < 50
+    or len(set(SECRET_KEY)) < 20
+    or any(marker in SECRET_KEY.lower() for marker in ("change-me", "replace", "development", "example"))
+):
+    raise ImproperlyConfigured("Production SECRET_KEY must be a strong, non-placeholder value.")
+
+allowed_hosts_value = os.getenv("ALLOWED_HOSTS", "").strip()
+if APP_ENV == "production" and not allowed_hosts_value:
+    raise ImproperlyConfigured("ALLOWED_HOSTS must be set in production.")
+ALLOWED_HOSTS = [host.strip() for host in (allowed_hosts_value or "localhost,127.0.0.1").split(",") if host.strip()]
+if APP_ENV == "production":
+    if not ALLOWED_HOSTS or "*" in ALLOWED_HOSTS or ALLOWED_HOSTS == ["localhost", "127.0.0.1"]:
+        raise ImproperlyConfigured("Production ALLOWED_HOSTS must list explicit host names.")
+    database_defaults = {"DB_NAME": "eventplanet", "DB_USER": "eventplanet", "DB_PASSWORD": "eventplanet", "DB_HOST": "localhost"}
+    for variable, unsafe_default in database_defaults.items():
+        value = os.getenv(variable, "").strip()
+        if not value or value == unsafe_default or any(marker in value.lower() for marker in ("change-me", "replace", "example", "local-only", "change-before")):
+            raise ImproperlyConfigured(f"{variable} must be set to a production value.")
 
 INSTALLED_APPS = [
     "django.contrib.admin",

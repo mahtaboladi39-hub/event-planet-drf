@@ -24,7 +24,11 @@
    docker compose exec web python manage.py createsuperuser
    ```
 
-پنل مدیریت در `/admin/` قرار دارد. مقدارهای `.env`: `SECRET_KEY`, `DEBUG`, `ALLOWED_HOSTS`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST` و `DB_PORT` هستند. اطلاعات پایگاه داده را برای محیط واقعی عوض کنید.
+با `docker compose down` سرویس‌ها متوقف می‌شوند و دادهٔ پایگاه داده در volume نام‌دار باقی می‌ماند؛ برای حذف عمدی آن باید جداگانه `docker compose down -v` اجرا شود.
+
+پنل مدیریت در `/admin/` قرار دارد. مقدارهای `.env`: `APP_ENV`, `SECRET_KEY`, `DEBUG`, `ALLOWED_HOSTS`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST` و `DB_PORT` هستند. مقدارهای پیش‌فرض فایل نمونه فقط برای اجرای محلی‌اند و نباید در استقرار واقعی استفاده شوند.
+
+برای production مقدار `APP_ENV=production`، `DEBUG=False`، دامنه‌های واقعی در `ALLOWED_HOSTS`، رمزهای مستقل پایگاه داده و یک کلید تصادفی حداقل ۵۰ کاراکتری تعیین کنید (برای نمونه با `python -c "import secrets; print(secrets.token_urlsafe(50))"`). برنامه در صورت وجود کلید نمونه/ضعیف، میزبان خالی یا رمزهای پیش‌فرض توسعه اجرا نمی‌شود. در production، TLS را در reverse proxy فعال کنید.
 
 ثبت‌نام عمومی فقط حساب `PARTICIPANT` می‌سازد و ارسال فیلد `role` با خطای اعتبارسنجی رد می‌شود. برای اعطای دسترسی برگزارکننده، مدیر می‌تواند در پنل `/admin/` گزینهٔ `is_organizer` را برای همان حساب فعال کند و نقش `PARTICIPANT` را نگه دارد؛ بنابراین یک حساب با همان ایمیل هم در رویدادها شرکت می‌کند و هم رویداد می‌سازد. `createsuperuser` یک حساب مدیر با دسترسی برگزارکننده می‌سازد.
 

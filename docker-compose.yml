@@ -18,8 +18,9 @@ services:
     build: .
     restart: unless-stopped
     environment:
-      SECRET_KEY: ${SECRET_KEY:-development-secret-change-before-deploy}
-      DEBUG: ${DEBUG:-True}
+      APP_ENV: ${APP_ENV:-development}
+      SECRET_KEY: ${SECRET_KEY:-}
+      DEBUG: ${DEBUG:-}
       ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1}
       DB_NAME: ${DB_NAME:-eventplanet}
       DB_USER: ${DB_USER:-eventplanet}

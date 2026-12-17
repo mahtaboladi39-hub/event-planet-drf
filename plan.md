@@ -166,17 +166,17 @@ The specification explicitly prohibits `JSONField`, requires reusable attribute 
 
 ## Phase 8 — Docker, environment, and deployment safety
 
-- [ ] Review `Dockerfile`, `docker-compose.yml`, and `entrypoint.sh`.
-- [ ] Keep Django and PostgreSQL as separate Compose services with a database health check.
-- [ ] Verify migrations run after the database is healthy and the server starts only if migrations succeed.
-- [ ] Verify all database credentials and `SECRET_KEY` are read from environment variables.
-- [ ] Remove unsafe production defaults. In production mode, require a strong `SECRET_KEY` and non-debug configuration rather than silently using known fallback secrets.
-- [ ] Keep developer-friendly local defaults only if they are clearly restricted to local development and documented.
-- [ ] Ensure `.env` is ignored by Git and `.env.example` contains placeholders only.
-- [ ] Verify `DEBUG=False` and correct `ALLOWED_HOSTS` behavior for production.
-- [ ] Check that PostgreSQL data persists through the named volume.
-- [ ] Verify `docker compose up --build` starts the project and `docker compose down` does not unexpectedly delete persistent data.
-- [ ] Document production configuration separately from local development.
+- [x] Review `Dockerfile`, `docker-compose.yml`, and `entrypoint.sh`.
+- [x] Keep Django and PostgreSQL as separate Compose services with a database health check.
+- [x] Verify migrations run after the database is healthy and the server starts only if migrations succeed.
+- [x] Verify all database credentials and `SECRET_KEY` are read from environment variables.
+- [x] Remove unsafe production defaults. In production mode, require a strong `SECRET_KEY` and non-debug configuration rather than silently using known fallback secrets.
+- [x] Keep developer-friendly local defaults only if they are clearly restricted to local development and documented.
+- [x] Ensure `.env` is ignored by Git and `.env.example` contains placeholders only.
+- [x] Verify `DEBUG=False` and correct `ALLOWED_HOSTS` behavior for production.
+- [x] Check that PostgreSQL data persists through the named volume.
+- [ ] Runtime verification remains pending: Docker Compose configuration parses, but Docker Engine is unavailable for build, startup, migrations, and health checks.
+- [x] Document production configuration separately from local development.
 
 **Acceptance criteria:** one documented Compose command starts Django and PostgreSQL; migrations run; secrets are not hard-coded for production.
 
