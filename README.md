@@ -1,6 +1,6 @@
 # Event Planet
 
-یک API ساده برای مدیریت رویدادها با Django REST Framework، PostgreSQL و Docker. رابط کاربری جداگانه لازم نیست.
+سامانهٔ مدیریت و کشف رویدادها با Django REST Framework، PostgreSQL و Docker، به‌همراه رابط فارسی ساخته‌شده با HTML، CSS و JavaScript.
 
 ## اجرا با Docker
 
@@ -30,6 +30,16 @@
 
 برای production مقدار `APP_ENV=production`، `DEBUG=False`، دامنه‌های واقعی در `ALLOWED_HOSTS`، رمزهای مستقل پایگاه داده و یک کلید تصادفی حداقل ۵۰ کاراکتری تعیین کنید (برای نمونه با `python -c "import secrets; print(secrets.token_urlsafe(50))"`). برنامه در صورت وجود کلید نمونه/ضعیف، میزبان خالی یا رمزهای پیش‌فرض توسعه اجرا نمی‌شود. در production، TLS را در reverse proxy فعال کنید.
 
+برای اجرای بررسی‌ها روی سیستم توسعه:
+
+```powershell
+\.venv\Scripts\python.exe manage.py check
+\.venv\Scripts\python.exe manage.py makemigrations --check --dry-run --settings=config.test_settings
+\.venv\Scripts\python.exe manage.py test --settings=config.test_settings
+```
+
+تنظیمات تست از SQLite استفاده می‌کند تا تست‌ها بدون PostgreSQL محلی اجرا شوند. قفل هم‌زمانی ظرفیت فقط روی PostgreSQL یا دیتابیسی با `SELECT FOR UPDATE` واقعی قابل آزمایش است.
+
 ثبت‌نام عمومی فقط حساب `PARTICIPANT` می‌سازد و ارسال فیلد `role` با خطای اعتبارسنجی رد می‌شود. برای اعطای دسترسی برگزارکننده، مدیر می‌تواند در پنل `/admin/` گزینهٔ `is_organizer` را برای همان حساب فعال کند و نقش `PARTICIPANT` را نگه دارد؛ بنابراین یک حساب با همان ایمیل هم در رویدادها شرکت می‌کند و هم رویداد می‌سازد. `createsuperuser` یک حساب مدیر با دسترسی برگزارکننده می‌سازد.
 
 ## تصمیم‌های طراحی
@@ -39,7 +49,9 @@
 - نتیجه فقط برای شرکت‌کنندهٔ دارای ثبت‌نام فعال و پس از `FINISHED` قابل انتشار است؛ API عمومی نتایج را پس از پایان رویداد نمایش می‌دهد. `rank` در صورت ارسال از ۱ شروع می‌شود و مدل عمومی رتبه، امتیاز اختیاری و یادداشت دارد.
 - ظرفیت در سطح رویداد نگهداری و هنگام ثبت‌نام با قفل تراکنشی بررسی می‌شود.
 - هر کاربر نقش `PARTICIPANT` یا `ORGANIZER` دارد. برگزارکننده فقط رویدادهای خودش را مدیریت می‌کند.
+- مجوز برگزارکنندگی با `is_organizer` از نقش شرکت‌کننده جداست؛ مدیر می‌تواند هر دو را برای یک حساب فعال نگه دارد.
 - وضعیت رویداد فقط از مسیر `DRAFT → PUBLISHED → CLOSED → FINISHED` تغییر می‌کند.
+- بازهٔ زمانی رویداد بعد از انتشار ثابت است؛ مرحله‌ها باید در بازهٔ رویداد باشند و ترتیب هر مرحله در همان رویداد یکتا است. نقش سخنران، داور و مربی به‌صورت متن ساده ذخیره می‌شود.
 - ویژگی‌ها با مدل‌های `Attribute` و `EventAttributeValue` ذخیره می‌شوند. برای مقدارهای متنی، عددی، بولی و تاریخ ستون جداگانه داریم؛ `JSONField` استفاده نشده است.
 - تعریف ویژگی‌ها در کل سامانه قابل استفادهٔ مجدد است؛ فقط برگزارکننده‌ها می‌توانند تعریف بسازند و تغییر نوع تعریفِ استفاده‌شده از پنل مدیریت هم رد می‌شود.
 - نتیجه هر شرکت‌کننده یک ردیف تایپ‌شده با رتبه، امتیاز و یادداشت است.
@@ -77,6 +89,71 @@ Lists return 20 items per page. Use `?page=2` to request the next page; paginate
 | POST | `/organizer/events/{id}/results/` | مالک رویداد | انتشار یا ویرایش نتیجه پس از پایان رویداد |
 
 برای مقدار ویژگی، ابتدا ویژگی را بسازید و شناسه‌اش را در `attribute` بفرستید. نمونه: `{"attribute": 1, "value": true}`. نوع `value` باید با نوع ویژگی یکسان باشد.
+
+### نمونهٔ درخواست‌ها
+
+ثبت‌نام عمومی فقط شرکت‌کننده می‌سازد و فیلد `role` را نپذیرفته و با خطای ۴۰۰ رد می‌کند:
+
+```bash
+curl -X POST http://localhost:8000/api/v1/auth/register/ \
+  -H "Content-Type: application/json" \
+  -d '{"email":"member@example.com","name":"Member","password":"Safe-Password-123!"}'
+```
+
+ورود، سپس در درخواست‌های محافظت‌شده از token استفاده کنید:
+
+```bash
+curl -X POST http://localhost:8000/api/v1/auth/login/ \
+  -H "Content-Type: application/json" \
+  -d '{"username":"member@example.com","password":"Safe-Password-123!"}'
+```
+
+پس از اینکه مدیر، `is_organizer` را برای همان حساب فعال کرد، برگزارکننده می‌تواند پیش‌نویس بسازد و آن را منتشر کند:
+
+```bash
+curl -X POST http://localhost:8000/api/v1/organizer/events/ \
+  -H "Authorization: Token <token>" -H "Content-Type: application/json" \
+  -d '{"title":"Design workshop","description":"A practical workshop","start_at":"2027-06-20T09:00:00Z","end_at":"2027-06-20T12:00:00Z","capacity":30}'
+
+curl -X POST http://localhost:8000/api/v1/organizer/events/1/transition/ \
+  -H "Authorization: Token <token>" -H "Content-Type: application/json" \
+  -d '{"to":"PUBLISHED"}'
+```
+
+برای رویداد چندمرحله‌ای، مرحله‌ها زمان و ترتیب مستقل دارند. تعریف ویژگی در کل سامانه قابل استفادهٔ مجدد است و مقدار آن برای هر رویداد جدا ذخیره می‌شود:
+
+```bash
+curl -X POST http://localhost:8000/api/v1/organizer/events/1/stages/ \
+  -H "Authorization: Token <token>" -H "Content-Type: application/json" \
+  -d '{"order":1,"title":"Opening","start_at":"2027-06-20T09:00:00Z","end_at":"2027-06-20T10:00:00Z","speaker":"Alex"}'
+
+curl -X POST http://localhost:8000/api/v1/organizer/attributes/ \
+  -H "Authorization: Token <token>" -H "Content-Type: application/json" \
+  -d '{"name":"Platform","slug":"platform","value_type":"STRING"}'
+
+curl -X POST http://localhost:8000/api/v1/organizer/events/1/attributes/ \
+  -H "Authorization: Token <token>" -H "Content-Type: application/json" \
+  -d '{"attribute":1,"value":"online"}'
+```
+
+یک شرکت‌کننده می‌تواند در رویداد منتشرشده ثبت‌نام کند؛ پس از پایان رویداد، بازخورد بفرستد:
+
+```bash
+curl -X POST http://localhost:8000/api/v1/events/1/register/ \
+  -H "Authorization: Token <token>"
+
+curl -X POST http://localhost:8000/api/v1/events/1/feedback/ \
+  -H "Authorization: Token <token>" -H "Content-Type: application/json" \
+  -d '{"rating":5,"comment":"Great event"}'
+```
+
+پس از تغییر وضعیت رویداد به `FINISHED`، برگزارکننده برای یک شرکت‌کنندهٔ ثبت‌نام‌شده نتیجه منتشر می‌کند:
+
+```bash
+curl -X POST http://localhost:8000/api/v1/organizer/events/1/results/ \
+  -H "Authorization: Token <token>" -H "Content-Type: application/json" \
+  -d '{"participant":2,"rank":1,"score":"98.50","note":"Winner"}'
+```
 
 ## ساختار
 

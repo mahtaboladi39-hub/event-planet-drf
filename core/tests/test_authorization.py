@@ -46,6 +46,44 @@ class AuthorizationTests(APITestCase):
         self.assertEqual(self.client.get(stage_url).status_code, status.HTTP_401_UNAUTHORIZED)
         self.assertEqual(self.client.get(attribute_url).status_code, status.HTTP_401_UNAUTHORIZED)
 
+    def test_all_protected_route_methods_return_standard_401_without_token(self):
+        requests = [
+            ("GET", reverse("me")),
+            ("POST", reverse("register-event", args=[999])),
+            ("GET", reverse("event-feedback", args=[999])),
+            ("POST", reverse("event-feedback", args=[999])),
+            ("GET", reverse("my-registrations")),
+            ("DELETE", reverse("cancel-registration", args=[999])),
+            ("GET", reverse("organizer-events")),
+            ("POST", reverse("organizer-events")),
+            ("GET", reverse("organizer-event-detail", args=[999])),
+            ("PATCH", reverse("organizer-event-detail", args=[999])),
+            ("DELETE", reverse("organizer-event-detail", args=[999])),
+            ("POST", reverse("event-transition", args=[999])),
+            ("GET", reverse("event-stages", args=[999])),
+            ("POST", reverse("event-stages", args=[999])),
+            ("GET", reverse("event-stage-detail", args=[999, 999])),
+            ("PATCH", reverse("event-stage-detail", args=[999, 999])),
+            ("PUT", reverse("event-stage-detail", args=[999, 999])),
+            ("DELETE", reverse("event-stage-detail", args=[999, 999])),
+            ("GET", reverse("attributes")),
+            ("POST", reverse("attributes")),
+            ("GET", reverse("event-attributes", args=[999])),
+            ("POST", reverse("event-attributes", args=[999])),
+            ("GET", reverse("event-attribute-detail", args=[999, 999])),
+            ("PATCH", reverse("event-attribute-detail", args=[999, 999])),
+            ("PUT", reverse("event-attribute-detail", args=[999, 999])),
+            ("DELETE", reverse("event-attribute-detail", args=[999, 999])),
+            ("GET", reverse("event-participants", args=[999])),
+            ("GET", reverse("organizer-feedback", args=[999])),
+            ("POST", reverse("publish-results", args=[999])),
+        ]
+
+        for method, url in requests:
+            with self.subTest(method=method, url=url):
+                response = self.client.generic(method, url, data="{}", content_type="application/json")
+                self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
     def test_participant_is_forbidden_from_stage_and_attribute_detail(self):
         self.client.force_authenticate(self.participant)
         stage_url = reverse("event-stage-detail", args=[self.event.pk, self.stage.pk])

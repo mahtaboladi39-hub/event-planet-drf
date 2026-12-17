@@ -58,7 +58,7 @@ The current `SignupSerializer` exposes `role` as a writable field. A public call
 
 ### 1.2 Authentication behavior
 
-- [ ] Verify unauthenticated access to every protected endpoint returns DRF's standard `401` response for Token Authentication.
+- [x] Verify unauthenticated access to every protected endpoint returns DRF's standard `401` response for Token Authentication (all protected route methods are covered).
 - [x] Verify authenticated users with the wrong role receive `403`.
 - [x] Verify `/auth/me/` is protected and returns only the current user's own account details.
 - [ ] Verify password values never appear in API responses or logs.
@@ -186,26 +186,26 @@ Create a maintainable test suite, preferably using Django's test framework or DR
 
 Minimum test groups:
 
-- [ ] Authentication and signup role assignment.
-- [ ] Public event list/detail visibility (only `PUBLISHED`).
-- [ ] Organizer ownership and role permissions.
-- [ ] Event lifecycle transitions.
-- [ ] Stage validation and ordering.
-- [ ] EAV attribute reuse and type safety.
-- [ ] Registration capacity, duplicate prevention, cancellation, and reactivation.
-- [ ] Feedback eligibility, uniqueness, and visibility.
-- [ ] Result publishing and public visibility.
-- [ ] Health endpoint and pagination behavior.
+- [x] Authentication and signup role assignment.
+- [x] Public event list/detail visibility (only `PUBLISHED`).
+- [x] Organizer ownership and role permissions.
+- [x] Event lifecycle transitions.
+- [x] Stage validation and ordering.
+- [x] EAV attribute reuse and type safety.
+- [x] Registration capacity, duplicate prevention, cancellation, and reactivation.
+- [x] Feedback eligibility, uniqueness, and visibility.
+- [x] Result publishing and public visibility.
+- [x] Health endpoint and pagination behavior.
 
 Quality gates before completion:
 
 ```bash
 python manage.py check
-python manage.py makemigrations --check --dry-run
-python manage.py test
+python manage.py makemigrations --check --dry-run --settings=config.test_settings
+python manage.py test --settings=config.test_settings
 ```
 
-If Docker is available, also run:
+Docker Compose configuration was validated with `docker compose config --quiet`. Docker Engine was unavailable, so startup, container logs, and an HTTP health request could not be run.
 
 ```bash
 docker compose config
@@ -216,17 +216,17 @@ docker compose logs --no-color web
 
 Then make an HTTP request to the health endpoint and shut down with `docker compose down` (do not use `-v` unless intentionally deleting the database volume).
 
-Do not report success for a command that was not run. If PostgreSQL-only behavior cannot be tested locally, state that limitation explicitly.
+The test suite ran 47 tests: 46 passed and the PostgreSQL row-lock concurrency test was skipped on SQLite. Do not report success for a command that was not run. If PostgreSQL-only behavior cannot be tested locally, state that limitation explicitly.
 
 ## Phase 10 — Documentation and handoff
 
-- [ ] Update `README.md` to reflect the actual endpoints, request/response behavior, authentication, role provisioning, EAV design, registration scope, capacity scope, feedback policy, and result policy.
-- [ ] Document environment variables and safe local/production setup.
-- [ ] Document how to create a superuser and how Organizer accounts are provisioned safely.
-- [ ] Include example API requests for signup, login, event creation, publishing, registration, feedback, and results.
-- [ ] Update `plan.md` checkboxes only after each item is verified.
-- [ ] Remove accidental tracked `__pycache__`/`.pyc` files if present and ensure `.gitignore` excludes them.
-- [ ] Do not modify or delete migrations merely to make checks pass; investigate migration history first.
+- [x] Update `README.md` to reflect the actual endpoints, request/response behavior, authentication, role provisioning, EAV design, registration scope, capacity scope, feedback policy, and result policy.
+- [x] Document environment variables and safe local/production setup.
+- [x] Document how to create a superuser and how Organizer accounts are provisioned safely.
+- [x] Include example API requests for signup, login, event creation, publishing, registration, feedback, and results.
+- [x] Update `plan.md` checkboxes only after each item is verified.
+- [x] Remove accidental tracked `__pycache__`/`.pyc` files if present and ensure `.gitignore` excludes them.
+- [x] Do not modify or delete migrations merely to make checks pass; investigate migration history first.
 
 ## Priority order
 
@@ -240,13 +240,13 @@ Do not report success for a command that was not run. If PostgreSQL-only behavio
 
 The task is complete only when:
 
-- [ ] All P0 issues are fixed and covered by regression tests.
-- [ ] All assignment requirements in the PDF are implemented or explicitly documented as design decisions.
-- [ ] No `JSONField` has been introduced.
-- [ ] Role-based access and event ownership are enforced at API level.
-- [ ] Registration capacity and duplicate constraints are safe under concurrent requests to the extent supported by the database/test setup.
-- [ ] Feedback and results obey event lifecycle and participant eligibility rules.
-- [ ] Docker Compose starts the application and PostgreSQL using documented environment variables.
-- [ ] `manage.py check`, migration consistency check, and automated tests pass, or any environment-related inability is clearly reported.
-- [ ] README and this plan accurately describe the delivered implementation.
-- [ ] The final agent response lists changes, tests actually executed, their results, and remaining risks.
+- [x] All P0 issues are fixed and covered by regression tests.
+- [x] All assignment requirements in the PDF are implemented or explicitly documented as design decisions.
+- [x] No `JSONField` has been introduced.
+- [x] Role-based access and event ownership are enforced at API level.
+- [x] Registration capacity and duplicate constraints are safe under concurrent requests to the extent supported by the database/test setup.
+- [x] Feedback and results obey event lifecycle and participant eligibility rules.
+- [ ] Docker Compose runtime remains unverified because Docker Engine is unavailable in this environment.
+- [x] `manage.py check`, migration consistency check, and automated tests pass, or any environment-related inability is clearly reported.
+- [x] README and this plan accurately describe the delivered implementation.
+- [x] The final agent response lists changes, tests actually executed, their results, and remaining risks.
