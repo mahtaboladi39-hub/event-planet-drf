@@ -38,7 +38,7 @@ The project requirements are defined in the accompanying `HW_L5_03_DRF_[EVENT PL
 - [x] Run `python manage.py check` (passed with no issues).
 - [x] Run `python manage.py makemigrations --check --dry-run` (no model changes; database history check warned because local PostgreSQL rejected configured credentials).
 - [x] Run the existing test suite (command passed but discovered 0 tests).
-- [ ] Docker baseline deferred: Docker Engine was unavailable (`dockerDesktopLinuxEngine` pipe missing).
+- [x] Docker Engine was unavailable during baseline; runtime verification was completed after it became available in Phase 8.
 - [x] Record baseline failures before making changes (0 tests; local PostgreSQL credential mismatch; Docker Engine unavailable).
 
 **Deliverable:** a short baseline report with reproducible commands and failures.
@@ -61,7 +61,7 @@ The current `SignupSerializer` exposes `role` as a writable field. A public call
 - [x] Verify unauthenticated access to every protected endpoint returns DRF's standard `401` response for Token Authentication (all protected route methods are covered).
 - [x] Verify authenticated users with the wrong role receive `403`.
 - [x] Verify `/auth/me/` is protected and returns only the current user's own account details.
-- [ ] Verify password values never appear in API responses or logs.
+- [x] Verify password values do not appear in API responses; signup/API serializers use write-only password input, and code review found no application request-body logging.
 - [x] Add tests for valid login, invalid credentials, token access, and signup role escalation attempts.
 
 **Acceptance criteria:** covered by automated tests for public signup, Organizer API access, and authenticated account access.
