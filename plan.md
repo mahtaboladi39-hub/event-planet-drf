@@ -126,16 +126,16 @@ The specification explicitly prohibits `JSONField`, requires reusable attribute 
 
 ## Phase 6 — Registration correctness and concurrency
 
-- [ ] Verify only `PUBLISHED` events accept registrations.
-- [ ] Verify only Participants can register.
-- [ ] Verify duplicate active registrations are rejected.
-- [ ] Preserve the documented policy that a cancelled registration can be reactivated, if that remains the intended behavior.
-- [ ] Verify capacity is checked atomically under concurrent requests. Keep the transaction and row-lock strategy; add a concurrency test if the test database supports it.
-- [ ] Verify capacity cannot be exceeded even when multiple requests arrive at the same time.
-- [ ] Verify Participants can list and cancel only their own registrations.
-- [ ] Decide and document whether cancellation is allowed after an event is `CLOSED` or `FINISHED`; enforce the chosen rule.
-- [ ] Ensure cancellation and re-registration do not corrupt registration timestamps or capacity counts.
-- [ ] Add tests for full capacity, duplicate registration, cancellation, reactivation, wrong role, and cross-user cancellation.
+- [x] Verify only `PUBLISHED` events accept registrations.
+- [x] Verify only Participants can register.
+- [x] Verify duplicate active registrations are rejected.
+- [x] Preserve the documented policy that a cancelled registration can be reactivated, if that remains the intended behavior.
+- [x] Verify capacity is checked atomically under concurrent requests. Keep the transaction and row-lock strategy; add a concurrency test if the test database supports it.
+- [x] Verify capacity cannot be exceeded even when multiple requests arrive at the same time.
+- [x] Verify Participants can list and cancel only their own registrations.
+- [x] Decide and document whether cancellation is allowed after an event is `CLOSED` or `FINISHED`; enforce the chosen rule.
+- [x] Ensure cancellation and re-registration do not corrupt registration timestamps or capacity counts.
+- [x] Add tests for full capacity, duplicate registration, cancellation, reactivation, wrong role, and cross-user cancellation.
 
 **Acceptance criteria:** registration rules from the PDF are enforced, including capacity and duplicate prevention.
 

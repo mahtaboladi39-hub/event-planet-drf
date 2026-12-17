@@ -33,6 +33,7 @@
     return data;
   }
   function rows(data) { return Array.isArray(data) ? data : data.results || []; }
+  const canOrganize = user => Boolean(user?.is_organizer || user?.role === "ORGANIZER");
   function escapeHTML(value = "") { return String(value).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]); }
   function dateParts(value) {
     if (!value) return { day: "--", month: "به‌زودی", full: "زمان اعلام نشده" };
@@ -63,7 +64,7 @@
   }
   function updateHeader() {
     $("#authOpen").hidden = Boolean(state.user); $("#accountButton").hidden = !state.user; $("#myEventsBtn").hidden = !state.user;
-    $("#myEventsBtn").textContent = state.user?.role === "ORGANIZER" ? "مدیریت رویدادها" : "رویدادهای من";
+    $("#myEventsBtn").textContent = canOrganize(state.user) ? "مدیریت رویدادها" : "رویدادهای من";
     if (state.user) { $("#accountButton").textContent = (state.user.name || state.user.email || "?").trim().charAt(0).toLocaleUpperCase("fa-IR"); $("#accountButton").title = `${state.user.name || state.user.email} — برای خروج کلیک کن`; }
   }
   function signOut(notify = true) { state.user = null; state.token = null; state.registrations = []; localStorage.removeItem("eventplanet-token"); updateHeader(); $("#dashboard").hidden = true; if (notify) toast("از حسابت خارج شدی."); }
@@ -95,17 +96,17 @@
   async function loadMyEvents() {
     if (!state.user) return;
     $("#dashboard").hidden = false;
-    $("#dashboardTitle").textContent = state.user.role === "ORGANIZER" ? "رویدادهایی که ساخته‌ای" : "قرارهایی که انتخاب کردی";
-    $("#createEventBtn").hidden = state.user.role !== "ORGANIZER";
+    $("#dashboardTitle").textContent = canOrganize(state.user) ? "رویدادهایی که ساخته‌ای" : "قرارهایی که انتخاب کردی";
+    $("#createEventBtn").hidden = !canOrganize(state.user);
     const content = $("#dashboardContent"); content.innerHTML = '<div class="loading-card"><span class="loader"></span></div>';
     try {
-      const list = rows(await request(state.user.role === "ORGANIZER" ? "/organizer/events/" : "/registrations/"));
-      if (state.user.role !== "ORGANIZER") state.registrations = list;
-      if (!list.length) { content.innerHTML = `<div class="dashboard-empty">${state.user.role === "ORGANIZER" ? "هنوز رویدادی نساخته‌ای؛ اولین قرار را تو شروع کن." : "هنوز برای رویدادی ثبت‌نام نکرده‌ای."}</div>`; return; }
+      const list = rows(await request(canOrganize(state.user) ? "/organizer/events/" : "/registrations/"));
+      if (!canOrganize(state.user)) state.registrations = list;
+      if (!list.length) { content.innerHTML = `<div class="dashboard-empty">${canOrganize(state.user) ? "هنوز رویدادی نساخته‌ای؛ اولین قرار را تو شروع کن." : "هنوز برای رویدادی ثبت‌نام نکرده‌ای."}</div>`; return; }
       content.innerHTML = `<div class="dashboard-list">${list.map(item => {
-        const event = state.user.role === "ORGANIZER" ? item : { title: item.event_title, start_at: item.registered_at, status: item.status };
-        const date = dateParts(event.start_at); const status = state.user.role === "ORGANIZER" ? item.status : item.status;
-        const actions = state.user.role === "ORGANIZER" ? organizerAction(item) : `<span class="row-actions">${item.status === "REGISTERED" ? `<button class="row-action" data-cancel="${item.id}">لغو ثبت‌نام</button>` : ""}${item.status === "REGISTERED" ? `<button class="row-action" data-feedback="${item.event}" data-title="${escapeHTML(item.event_title)}">بازخورد</button><button class="row-action" data-results="${item.event}" data-title="${escapeHTML(item.event_title)}">نتایج</button>` : ""}</span>`;
+        const event = canOrganize(state.user) ? item : { title: item.event_title, start_at: item.registered_at, status: item.status };
+        const date = dateParts(event.start_at); const status = canOrganize(state.user) ? item.status : item.status;
+        const actions = canOrganize(state.user) ? organizerAction(item) : `<span class="row-actions">${item.status === "REGISTERED" ? `<button class="row-action" data-cancel="${item.id}">لغو ثبت‌نام</button>` : ""}${item.status === "REGISTERED" ? `<button class="row-action" data-feedback="${item.event}" data-title="${escapeHTML(item.event_title)}">بازخورد</button><button class="row-action" data-results="${item.event}" data-title="${escapeHTML(item.event_title)}">نتایج</button>` : ""}</span>`;
         return `<div class="dashboard-row"><div><h3>${escapeHTML(event.title)}</h3><p>${escapeHTML(date.full)}</p></div><span class="status-tag ${status === "PUBLISHED" || status === "REGISTERED" ? "status-published" : status === "CLOSED" || status === "CANCELLED" || status === "FINISHED" ? "status-closed" : ""}">${escapeHTML(statusFa[status] || (status === "REGISTERED" ? "ثبت‌نام شده" : "لغوشده"))}</span>${actions}</div>`;
       }).join("")}</div>`;
       $$("[data-cancel]", content).forEach(button => button.addEventListener("click", () => cancelRegistration(button.dataset.cancel)));
@@ -250,7 +251,7 @@
     try {
       const results = rows(await request(`/events/${eventId}/results/`));
       let publishForm = "";
-      if (state.user?.role === "ORGANIZER") {
+      if (canOrganize(state.user)) {
         const participants = rows(await request(`/organizer/events/${eventId}/participants/`));
         publishForm = participants.length ? `<form id="resultForm" class="event-form compact-form" data-event="${eventId}"><h3 class="full-field">ثبت یا ویرایش نتیجه</h3><label class="field-label full-field">شرکت‌کننده<select name="participant" required>${participants.map(person => `<option value="${person.id}">${escapeHTML(person.name || person.email)} · #${person.id}</option>`).join("")}</select></label><label class="field-label">رتبه<input name="rank" type="number" min="1"></label><label class="field-label">امتیاز<input name="score" type="number" step="0.01"></label><label class="field-label full-field">یادداشت<textarea name="note" rows="2"></textarea></label><button class="button button-orange form-submit full-field">انتشار نتیجه <span>←</span></button><p class="form-message full-field" id="resultMessage" aria-live="polite"></p></form>` : '<p class="subtle-note">برای انتشار نتیجه، ابتدا باید شرکت‌کننده‌ای با ثبت‌نام فعال وجود داشته باشد.</p>';
       }
@@ -293,7 +294,7 @@
       const login = await request("/auth/login/", { method: "POST", body: JSON.stringify({ username: values.email, password: values.password }) });
       state.token = login.token; localStorage.setItem("eventplanet-token", login.token); state.user = await request("/auth/me/"); updateHeader(); closeModal("authModal"); form.reset();
       toast(state.authMode === "register" ? "حسابت ساخته شد، خوش اومدی!" : `خوش اومدی ${state.user.name || ""}`); drawEvents();
-      if (state.user.role === "ORGANIZER") await loadMyEvents();
+      if (canOrganize(state.user)) await loadMyEvents();
     } catch (error) { message.textContent = error.message; }
     finally { submit.disabled = false; }
   }
@@ -310,7 +311,7 @@
   }
   async function restoreSession() {
     if (!state.token) return;
-    try { state.user = await request("/auth/me/"); updateHeader(); if (state.user.role === "ORGANIZER") await loadMyEvents(); }
+    try { state.user = await request("/auth/me/"); updateHeader(); if (canOrganize(state.user)) await loadMyEvents(); }
     catch { signOut(false); }
   }
   $("#searchInput").addEventListener("input", event => { state.query = event.target.value; drawEvents(); });
@@ -320,11 +321,11 @@
   $$(".auth-tab").forEach(button => button.addEventListener("click", () => setAuthMode(button.dataset.authMode)));
   $("#authForm").addEventListener("submit", event => { event.preventDefault(); authenticate(event.currentTarget); });
   $("#eventForm").addEventListener("submit", event => { event.preventDefault(); createEvent(event.currentTarget); });
-  const organizerCta = () => { if (!state.user || state.user.role !== "ORGANIZER") { window.location.href = "/organizer/"; return; } state.editingEvent = null; $("#eventForm").reset(); $("[name=capacity]", $("#eventForm")).value = 30; $("#eventModalTitle").textContent = "یک رویداد تازه بساز"; $("#eventSubmit").innerHTML = "ساخت پیش‌نویس <span>←</span>"; openModal("eventModal"); };
+  const organizerCta = () => { if (!state.user || !canOrganize(state.user)) { window.location.href = "/organizer/"; return; } state.editingEvent = null; $("#eventForm").reset(); $("[name=capacity]", $("#eventForm")).value = 30; $("#eventModalTitle").textContent = "یک رویداد تازه بساز"; $("#eventSubmit").innerHTML = "ساخت پیش‌نویس <span>←</span>"; openModal("eventModal"); };
   $("#organizerCta").addEventListener("click", organizerCta);
   $("#headerOrganizerCta").addEventListener("click", organizerCta);
   $("#createEventBtn").addEventListener("click", () => { state.editingEvent = null; $("#eventForm").reset(); $("[name=capacity]", $("#eventForm")).value = 30; $("#eventModalTitle").textContent = "یک رویداد تازه بساز"; $("#eventSubmit").innerHTML = "ساخت پیش‌نویس <span>←</span>"; openModal("eventModal"); });
-  $("#myEventsBtn").addEventListener("click", () => { if (state.user?.role === "ORGANIZER") { loadMyEvents(); $("#dashboard").scrollIntoView({ behavior: "smooth" }); } else window.location.href = "/account/"; });
+  $("#myEventsBtn").addEventListener("click", () => { if (canOrganize(state.user)) { loadMyEvents(); $("#dashboard").scrollIntoView({ behavior: "smooth" }); } else window.location.href = "/account/"; });
   $("#accountButton").addEventListener("click", () => signOut());
   $$("[data-close]").forEach(button => button.addEventListener("click", () => closeModal(button.dataset.close)));
   $$(".modal-backdrop").forEach(backdrop => backdrop.addEventListener("click", event => { if (event.target === backdrop) closeModal(backdrop.id); }));
