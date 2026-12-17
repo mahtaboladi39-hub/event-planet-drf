@@ -143,24 +143,24 @@ The specification explicitly prohibits `JSONField`, requires reusable attribute 
 
 ### Feedback
 
-- [ ] Verify only a Participant with a qualifying registration can submit feedback.
-- [ ] Verify feedback is accepted only when the event is `FINISHED`.
-- [ ] Verify rating is within the allowed range (1–5).
-- [ ] Verify one feedback record per Participant per event.
-- [ ] Verify Participants can read only their own feedback.
-- [ ] Verify only the event's Organizer can read feedback for that event.
-- [ ] Make an explicit product decision about feedback eligibility after a registration is cancelled. The current behavior checks for an active `REGISTERED` status; document and test that policy, or change it intentionally.
-- [ ] Add tests for all allowed and forbidden cases.
+- [x] Verify only a Participant with a qualifying registration can submit feedback.
+- [x] Verify feedback is accepted only when the event is `FINISHED`.
+- [x] Verify rating is within the allowed range (1–5).
+- [x] Verify one feedback record per Participant per event.
+- [x] Verify Participants can read only their own feedback.
+- [x] Verify only the event's Organizer can read feedback for that event.
+- [x] Make an explicit product decision about feedback eligibility after a registration is cancelled. The current behavior checks for an active `REGISTERED` status; document and test that policy, or change it intentionally.
+- [x] Add tests for all allowed and forbidden cases.
 
 ### Results
 
-- [ ] Verify only the event's Organizer can publish/update results.
-- [ ] Verify results can be published only after the event is `FINISHED`.
-- [ ] Verify a result can only refer to a Participant registered for that event, according to the chosen cancellation policy.
-- [ ] Verify public results are visible only for finished events and are not exposed before publication is permitted.
-- [ ] Verify duplicate participant results are updated rather than duplicated.
-- [ ] Validate rank and score rules; do not invent event-specific result schemas unless required. The current generic rank/score/note model is an acceptable documented design choice if it meets the assignment.
-- [ ] Add tests for authorization, event status, registration eligibility, uniqueness, and public visibility.
+- [x] Verify only the event's Organizer can publish/update results.
+- [x] Verify results can be published only after the event is `FINISHED`.
+- [x] Verify a result can only refer to a Participant registered for that event, according to the chosen cancellation policy.
+- [x] Verify public results are visible only for finished events and are not exposed before publication is permitted.
+- [x] Verify duplicate participant results are updated rather than duplicated.
+- [x] Validate rank and score rules; do not invent event-specific result schemas unless required. The current generic rank/score/note model is an acceptable documented design choice if it meets the assignment.
+- [x] Add tests for authorization, event status, registration eligibility, uniqueness, and public visibility.
 
 **Acceptance criteria:** feedback and result publication obey the PDF's eligibility and lifecycle rules.
 

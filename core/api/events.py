@@ -62,12 +62,12 @@ class EventFeedbackView(APIView):
 
     def get(self, request, event_id):
         event = get_object_or_404(Event, pk=event_id)
-        if request.user.can_organize_events:
-            if event.organizer_id != request.user.id:
-                return Response({"detail": "Event not found."}, status=status.HTTP_404_NOT_FOUND)
+        if request.user.can_organize_events and event.organizer_id == request.user.id:
             feedback = event.feedback.select_related("participant")
         elif request.user.role == User.Role.PARTICIPANT:
             feedback = event.feedback.filter(participant=request.user)
+        elif request.user.can_organize_events:
+            return Response({"detail": "Event not found."}, status=status.HTTP_404_NOT_FOUND)
         else:
             return Response({"detail": "You do not have permission to use this endpoint."}, status=status.HTTP_403_FORBIDDEN)
         return Response(FeedbackSerializer(feedback, many=True).data)
