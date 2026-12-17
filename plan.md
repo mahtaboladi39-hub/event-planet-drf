@@ -175,7 +175,7 @@ The specification explicitly prohibits `JSONField`, requires reusable attribute 
 - [x] Ensure `.env` is ignored by Git and `.env.example` contains placeholders only.
 - [x] Verify `DEBUG=False` and correct `ALLOWED_HOSTS` behavior for production.
 - [x] Check that PostgreSQL data persists through the named volume.
-- [ ] Runtime verification remains pending: Docker Compose configuration parses, but Docker Engine is unavailable for build, startup, migrations, and health checks.
+- [x] Built and started the Compose stack; PostgreSQL is healthy, migrations `0004` and `0005` applied, and the public health endpoint returned HTTP 200. The named database volume remains configured; the stack was left running to keep the site available.
 - [x] Document production configuration separately from local development.
 
 **Acceptance criteria:** one documented Compose command starts Django and PostgreSQL; migrations run; secrets are not hard-coded for production.
@@ -205,7 +205,7 @@ python manage.py makemigrations --check --dry-run --settings=config.test_setting
 python manage.py test --settings=config.test_settings
 ```
 
-Docker Compose configuration was validated with `docker compose config --quiet`. Docker Engine was unavailable, so startup, container logs, and an HTTP health request could not be run.
+Docker Compose configuration passed, `docker compose up --build -d` succeeded, `docker compose ps` showed the database healthy and web running, logs confirmed both new migrations, and `GET /api/v1/health/` returned HTTP 200.
 
 ```bash
 docker compose config
@@ -214,9 +214,9 @@ docker compose ps
 docker compose logs --no-color web
 ```
 
-Then make an HTTP request to the health endpoint and shut down with `docker compose down` (do not use `-v` unless intentionally deleting the database volume).
+The health request is verified. The stack is intentionally left running so the site remains accessible; `docker compose down` can stop it later without deleting the named database volume (do not use `-v` unless intentionally deleting data).
 
-The test suite ran 47 tests: 46 passed and the PostgreSQL row-lock concurrency test was skipped on SQLite. Do not report success for a command that was not run. If PostgreSQL-only behavior cannot be tested locally, state that limitation explicitly.
+The local SQLite suite ran 47 tests: 46 passed and the row-lock test was skipped. The Docker/PostgreSQL suite ran all 47 tests successfully, including the concurrent-capacity test. Do not report success for a command that was not run.
 
 ## Phase 10 — Documentation and handoff
 
@@ -246,7 +246,7 @@ The task is complete only when:
 - [x] Role-based access and event ownership are enforced at API level.
 - [x] Registration capacity and duplicate constraints are safe under concurrent requests to the extent supported by the database/test setup.
 - [x] Feedback and results obey event lifecycle and participant eligibility rules.
-- [ ] Docker Compose runtime remains unverified because Docker Engine is unavailable in this environment.
+- [x] Docker Compose build, startup, migrations, database health, service logs, and HTTP health response verified; stack left running.
 - [x] `manage.py check`, migration consistency check, and automated tests pass, or any environment-related inability is clearly reported.
 - [x] README and this plan accurately describe the delivered implementation.
 - [x] The final agent response lists changes, tests actually executed, their results, and remaining risks.
