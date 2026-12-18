@@ -3,6 +3,10 @@ from django.contrib.auth.admin import UserAdmin as DjangoUserAdmin
 
 from .models import Attribute, Event, EventAttributeValue, EventResult, Feedback, Registration, Stage, User
 
+admin.site.site_header = "پنل مدیریت ایونت پلنت"
+admin.site.site_title = "مدیریت ایونت پلنت"
+admin.site.index_title = "مدیریت رویدادها و کاربران"
+
 
 @admin.register(User)
 class UserAdmin(DjangoUserAdmin):
