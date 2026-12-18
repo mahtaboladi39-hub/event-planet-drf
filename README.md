@@ -65,6 +65,8 @@ docker compose exec web python manage.py test
 
 ## API
 
+راهنمای قابل‌دسترسی از هدر سایت در مسیر `/api-docs/` قرار دارد. فرم رویداد تاریخ و ساعت محلی را می‌گیرد و به ISO تبدیل می‌کند؛ در درخواست مستقیم API، `start_at` و `end_at` را با تاریخ و ساعت کامل (برای نمونه `2027-05-20T09:00:00+03:30`) بفرستید و پایان را بعد از شروع قرار دهید.
+
 Lists return 20 items per page. Use `?page=2` to request the next page; paginated responses include `count`, `next`, `previous` and `results`.
 
 همه مسیرها زیر `/api/v1/` هستند. ورود با توکن DRF انجام می‌شود. پس از ورود، هدر را به شکل `Authorization: Token <token>` بفرستید.

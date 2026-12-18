@@ -45,6 +45,11 @@
     const date = new Date(value);
     return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
   }
+  function isoDateTime(value, label) {
+    const date = new Date(value);
+    if (!value || Number.isNaN(date.getTime())) throw new Error(`${label} را همراه با ساعت کامل وارد کن.`);
+    return date.toISOString();
+  }
   function category(event) {
     return categoryLabels[event.category] || categoryLabels.OTHER;
   }
@@ -212,8 +217,8 @@
   }
   async function submitStage(event) {
     event.preventDefault(); const form = event.currentTarget; const values = Object.fromEntries(new FormData(form)); const stageId = values.stage_id; delete values.stage_id;
-    values.order = Number(values.order); values.start_at = new Date(values.start_at).toISOString(); values.end_at = new Date(values.end_at).toISOString();
-    try { await request(`/organizer/events/${form.dataset.event}/stages/${stageId ? `${stageId}/` : ""}`, { method: stageId ? "PATCH" : "POST", body: JSON.stringify(values) }); toast(stageId ? "مرحله ویرایش شد." : "مرحله اضافه شد."); await manageStages(form.dataset.event); }
+    values.order = Number(values.order);
+    try { values.start_at = isoDateTime(values.start_at, "زمان شروع"); values.end_at = isoDateTime(values.end_at, "زمان پایان"); if (new Date(values.end_at) <= new Date(values.start_at)) throw new Error("زمان پایان باید بعد از زمان شروع باشد."); await request(`/organizer/events/${form.dataset.event}/stages/${stageId ? `${stageId}/` : ""}`, { method: stageId ? "PATCH" : "POST", body: JSON.stringify(values) }); toast(stageId ? "مرحله ویرایش شد." : "مرحله اضافه شد."); await manageStages(form.dataset.event); }
     catch (error) { $("#stageMessage").textContent = error.message; }
   }
   async function showParticipants(eventId) {
@@ -298,8 +303,10 @@
   }
   async function createEvent(form) {
     const message = $("#eventMessage"); const values = Object.fromEntries(new FormData(form));
-    const addStages = values.multi_stage === "on"; delete values.multi_stage; values.capacity = Number(values.capacity); values.start_at = new Date(values.start_at).toISOString(); values.end_at = new Date(values.end_at).toISOString(); message.textContent = "";
+    const addStages = values.multi_stage === "on"; delete values.multi_stage; values.capacity = Number(values.capacity); message.textContent = "";
     try {
+      values.start_at = isoDateTime(values.start_at, "زمان شروع"); values.end_at = isoDateTime(values.end_at, "زمان پایان");
+      if (new Date(values.end_at) <= new Date(values.start_at)) throw new Error("زمان پایان باید بعد از زمان شروع باشد.");
       const editing = state.editingEvent;
       const savedEvent = await request(editing ? `/organizer/events/${editing}/` : "/organizer/events/", { method: editing ? "PATCH" : "POST", body: JSON.stringify(values) });
       state.editingEvent = null; form.reset(); $("[name=capacity]", form).value = 30; $("#eventModalTitle").textContent = "یک رویداد تازه بساز"; $("#eventSubmit").innerHTML = "ساخت پیش‌نویس <span>←</span>";

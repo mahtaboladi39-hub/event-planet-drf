@@ -1,0 +1,46 @@
+{% load static %}
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>راهنمای API | ایونت پلنت</title>
+  <link rel="stylesheet" href="{% static 'core/css/site.css' %}">
+  <style>
+    .api-docs{padding:48px 0 90px}.api-intro{max-width:760px;margin-bottom:32px;color:#737873}.api-base,.api-card{background:#fff;border:1px solid var(--line);padding:20px 24px;margin:16px 0}.api-base code,.api-card code{direction:ltr;unicode-bidi:embed;font-family:Consolas,monospace}.api-base code{color:var(--orange-dark);font-weight:700}.api-card h2{font-size:20px;margin:0 0 8px}.api-card p{margin:5px 0 14px;color:#737873}.api-method{display:inline-block;direction:ltr;background:#e7f2c2;padding:2px 9px;border-radius:4px;font:700 12px Consolas,monospace;margin-left:8px}.api-card pre{direction:ltr;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;background:#1b2022;color:#f7f5ef;padding:15px;border-radius:5px;font:12px/1.8 Consolas,monospace}.api-docs .button{margin-top:12px}.api-note{font-size:12px;color:#777}
+    @media(max-width:650px){.topbar{padding:0 16px}.main-nav{gap:12px;margin:0}.nav-actions{gap:6px}.api-docs{padding-top:28px}.api-base,.api-card{padding:16px}}
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="ایونت پلنت، صفحه اصلی"><span class="brand-mark">e<span>.</span></span><span>event<span class="brand-light">planet</span></span></a>
+    <nav class="main-nav" aria-label="راهنمای API"><a class="nav-link" href="/">صفحه اصلی</a><a class="nav-link active" href="#api-list">API</a></nav>
+    <a class="button button-dark" href="/api/v1/health/">بررسی اتصال</a>
+  </header>
+  <main class="api-docs wrap" id="api-list">
+    <div class="eyebrow muted"><span class="eyebrow-line"></span> راهنمای توسعه‌دهنده</div>
+    <h1>API ایونت پلنت</h1>
+    <p class="api-intro">درخواست‌ها با JSON ارسال می‌شوند. مسیر پایه را به انتهای آدرس سرور اضافه کن. برای مسیرهای محافظت‌شده، توکن را در هدر Authorization بفرست.</p>
+    <div class="api-base"><b>آدرس پایه</b><br><code>{{ request.scheme }}://{{ request.get_host }}/api/v1/</code></div>
+    <article class="api-card"><h2><span class="api-method">GET</span> فهرست رویدادها</h2><p>رویدادهای منتشرشده را دریافت و با عبارت یا دسته فیلتر کن.</p><pre>GET /api/v1/events/?category=TECHNOLOGY
+GET /api/v1/events/?search=کارگاه</pre><p class="api-note">دسته‌ها: EDUCATION, TECHNOLOGY, ART_CULTURE, SPORTS, BUSINESS, ENTERTAINMENT, OTHER</p></article>
+    <article class="api-card"><h2><span class="api-method">POST</span> ورود و دریافت توکن</h2><p>برای حساب‌های شرکت‌کننده و برگزارکننده، نقش را مشخص کن.</p><pre>POST /api/v1/auth/login/
+Content-Type: application/json
+
+{"email":"you@example.com","password":"your-password","role":"ORGANIZER"}</pre></article>
+    <article class="api-card"><h2><span class="api-method">GET</span> اطلاعات حساب فعلی</h2><p>توکن دریافتی از ورود را در درخواست‌های نیازمند ورود قرار بده.</p><pre>GET /api/v1/auth/me/
+Authorization: Token YOUR_TOKEN</pre></article>
+    <article class="api-card"><h2><span class="api-method">POST</span> ساخت رویداد</h2><p>فقط برگزارکنندهٔ واردشده می‌تواند رویداد بسازد. تاریخ‌ها باید همراه ساعت و به قالب ISO ارسال شوند؛ پایان باید بعد از شروع باشد.</p><pre>POST /api/v1/organizer/events/
+Authorization: Token YOUR_TOKEN
+Content-Type: application/json
+
+{"title":"نمونه رویداد","description":"توضیحات","category":"EDUCATION","start_at":"2027-05-20T09:00:00+03:30","end_at":"2027-05-20T11:00:00+03:30","capacity":30}</pre></article>
+    <article class="api-card"><h2><span class="api-method">POST</span> شرکت در رویداد</h2><p>برای ثبت‌نام باید با حساب شرکت‌کننده وارد شده باشی.</p><pre>POST /api/v1/events/EVENT_ID/register/
+Authorization: Token YOUR_TOKEN
+Content-Type: application/json
+
+{}</pre></article>
+    <a class="button button-orange" href="/">بازگشت به سایت <span aria-hidden="true">←</span></a>
+  </main>
+</body>
+</html>
