@@ -33,9 +33,9 @@
 برای اجرای بررسی‌ها روی سیستم توسعه:
 
 ```powershell
-\.venv\Scripts\python.exe manage.py check
-\.venv\Scripts\python.exe manage.py makemigrations --check --dry-run --settings=config.test_settings
-\.venv\Scripts\python.exe manage.py test --settings=config.test_settings
+.\.venv\Scripts\python.exe manage.py check
+.\.venv\Scripts\python.exe manage.py makemigrations --check --dry-run --settings=config.test_settings
+.\.venv\Scripts\python.exe manage.py test --settings=config.test_settings
 ```
 
 تنظیمات تست از SQLite استفاده می‌کند تا تست‌ها بدون PostgreSQL محلی اجرا شوند. قفل هم‌زمانی ظرفیت فقط روی PostgreSQL یا دیتابیسی با `SELECT FOR UPDATE` واقعی قابل آزمایش است.
