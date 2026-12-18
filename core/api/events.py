@@ -9,7 +9,7 @@ from rest_framework.views import APIView
 
 from core.api.common import IsOrganizer, IsParticipant, owned_event
 from core.models import Event, Feedback, Registration, User
-from core.serializers import EventResultSerializer, EventSerializer, FeedbackSerializer
+from core.serializers import EventResultSerializer, EventSerializer, FeedbackSerializer, PublicFeedbackSerializer
 
 
 class HealthView(APIView):
@@ -32,6 +32,23 @@ class PublicEventListView(generics.ListAPIView):
         if category and category in Event.Category.values:
             events = events.filter(category=category)
         return events.order_by("start_at", "pk")
+
+
+class FinishedEventListView(generics.ListAPIView):
+    serializer_class = EventSerializer
+    permission_classes = [AllowAny]
+
+    def get_queryset(self):
+        return Event.objects.filter(status=Event.Status.FINISHED).select_related("organizer").order_by("-end_at", "pk")
+
+
+class PublicEventReviewsView(generics.ListAPIView):
+    serializer_class = PublicFeedbackSerializer
+    permission_classes = [AllowAny]
+
+    def get_queryset(self):
+        event = get_object_or_404(Event, pk=self.kwargs["event_id"], status=Event.Status.FINISHED)
+        return event.feedback.exclude(comment="").order_by("-created_at", "pk")
 
 
 class PublicEventDetailView(generics.RetrieveAPIView):

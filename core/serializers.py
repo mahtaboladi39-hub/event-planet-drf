@@ -256,6 +256,13 @@ class FeedbackSerializer(serializers.ModelSerializer):
         read_only_fields = ["id", "event", "participant", "created_at"]
 
 
+class PublicFeedbackSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Feedback
+        fields = ["rating", "comment", "created_at"]
+        read_only_fields = fields
+
+
 class EventResultSerializer(serializers.ModelSerializer):
     participant = serializers.PrimaryKeyRelatedField(queryset=User.objects.filter(role=User.Role.PARTICIPANT))
     participant_name = serializers.CharField(source="participant.name", read_only=True)

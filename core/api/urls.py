@@ -4,9 +4,11 @@ from core.api.events import (
     EventFeedbackView,
     EventResultsView,
     EventTransitionView,
+    FinishedEventListView,
     HealthView,
     PublicEventDetailView,
     PublicEventListView,
+    PublicEventReviewsView,
 )
 from core.api.organizer import (
     AttributeListCreateView,
@@ -28,6 +30,8 @@ urlpatterns = [
     path("auth/login/", RoleLoginView.as_view(), name="login"),
     path("auth/me/", MeView.as_view(), name="me"),
     path("events/", PublicEventListView.as_view(), name="public-events"),
+    path("events/finished/", FinishedEventListView.as_view(), name="finished-events"),
+    path("events/<int:event_id>/reviews/", PublicEventReviewsView.as_view(), name="public-event-reviews"),
     path("events/<int:pk>/", PublicEventDetailView.as_view(), name="public-event-detail"),
     path("events/<int:event_id>/register/", RegistrationCreateView.as_view(), name="register-event"),
     path("events/<int:event_id>/feedback/", EventFeedbackView.as_view(), name="event-feedback"),

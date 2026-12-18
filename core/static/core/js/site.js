@@ -75,6 +75,33 @@
     try { const data = await request("/events/"); state.events = rows(data); drawEvents(); }
     catch (error) { grid.innerHTML = `<div class="loading-card"><p>${escapeHTML(error.message)}<br><button class="row-action" id="retryEvents">تلاش دوباره</button></p></div>`; $("#retryEvents")?.addEventListener("click", loadEvents); $("#eventCount").textContent = "اتصال به رویدادها برقرار نشد"; }
   }
+  async function loadFinishedEvents() {
+    const grid = $("#pastEventGrid");
+    try {
+      let data = await request("/events/finished/");
+      const events = rows(data);
+      while (data.next) {
+        const next = new URL(data.next);
+        data = await request(`${next.pathname.replace(/^\/api\/v1/, "")}${next.search}`);
+        events.push(...rows(data));
+      }
+      $("#pastEventEmpty").hidden = events.length > 0;
+      grid.innerHTML = events.map((event, index) => {
+        const date = dateParts(event.start_at);
+        return `<article class="event-card past-event-card" style="animation-delay:${index * 45}ms"><div class="card-art ${colors[index % colors.length]}" data-number="${String(index + 1).padStart(2, "0")}"><span class="event-type">${escapeHTML(category(event))}</span><span class="event-date">پایان‌یافته</span></div><div class="card-body"><h3 class="card-title">${escapeHTML(event.title)}</h3><p class="card-desc">${escapeHTML(event.description || "این رویداد برگزار شده است.")}</p><div class="card-meta"><span>◷ <b>${escapeHTML(date.full)}</b></span><button class="card-action" data-public-reviews="${event.id}" data-title="${escapeHTML(event.title)}">دیدن نظرها ←</button></div></div></article>`;
+      }).join("");
+    } catch (error) {
+      grid.innerHTML = `<div class="loading-card"><p>${escapeHTML(error.message)}</p></div>`;
+      $("#pastEventEmpty").hidden = true;
+    }
+  }
+  async function showPublicReviews(eventId, title) {
+    try {
+      const feedback = rows(await request(`/events/${eventId}/reviews/`));
+      const content = feedback.length ? `<div class="manage-list">${feedback.map(item => `<article class="manage-item feedback-item"><div><b><span class="rating-stars">${"★".repeat(item.rating)}${"☆".repeat(5 - item.rating)}</span></b><small>${escapeHTML(item.comment)}<br>${escapeHTML(dateParts(item.created_at).full)}</small></div></article>`).join("")}</div>` : '<p class="subtle-note">هنوز نظری برای این رویداد ثبت نشده.</p>';
+      showManage(`نظرهای ${title}`, content, "تجربهٔ شرکت‌کنندگان · رویداد برگزارشده");
+    } catch (error) { toast(error.message); }
+  }
   function drawEvents() {
     const query = state.query.trim().toLocaleLowerCase("fa-IR");
     const events = state.events.filter(event => (!query || `${event.title} ${event.description} ${category(event)}`.toLocaleLowerCase("fa-IR").includes(query)) && (state.filter !== "soon" || new Date(event.start_at) > new Date()) && (state.categoryFilter === "all" || event.category === state.categoryFilter));
@@ -320,6 +347,7 @@
     catch { signOut(false); }
   }
   $("#searchInput").addEventListener("input", event => { state.query = event.target.value; drawEvents(); });
+  $("#pastEventGrid").addEventListener("click", event => { const button = event.target.closest("[data-public-reviews]"); if (button) showPublicReviews(button.dataset.publicReviews, button.dataset.title); });
   $$(".suggestion-chip").forEach(button => button.addEventListener("click", () => { $("#searchInput").value = button.dataset.query; state.query = button.dataset.query; drawEvents(); document.querySelector("#events").scrollIntoView({ behavior: "smooth" }); }));
   $$(".hero-filter [data-filter]").forEach(button => button.addEventListener("click", () => { state.filter = button.dataset.filter; $$(".hero-filter [data-filter]").forEach(item => item.classList.toggle("selected", item === button)); drawEvents(); }));
   $$("[data-category-filter]").forEach(button => button.addEventListener("click", () => { state.categoryFilter = button.dataset.categoryFilter; $$("[data-category-filter]").forEach(item => item.classList.toggle("selected", item === button)); drawEvents(); }));
@@ -336,5 +364,5 @@
   $$("[data-close]").forEach(button => button.addEventListener("click", () => closeModal(button.dataset.close)));
   $$(".modal-backdrop").forEach(backdrop => backdrop.addEventListener("click", event => { if (event.target === backdrop) closeModal(backdrop.id); }));
   document.addEventListener("keydown", event => { if (event.key === "Escape") $$(".modal-backdrop").forEach(modal => { if (!modal.hidden) closeModal(modal.id); }); });
-  restoreSession().then(loadEvents);
+  restoreSession().then(() => Promise.all([loadEvents(), loadFinishedEvents()]));
 })();
