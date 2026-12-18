@@ -2,7 +2,7 @@
   const API = "/api/v1";
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
-  const state = { events: [], filter: "all", categoryFilter: "all", query: "", user: null, token: localStorage.getItem("eventplanet-token"), authMode: "login", registrations: [], editingEvent: null };
+  const state = { events: [], finishedEvents: [], filter: "all", categoryFilter: "all", query: "", user: null, token: localStorage.getItem("eventplanet-token"), authMode: "login", registrations: [], editingEvent: null };
   const categoryLabels = { EDUCATION: "آموزش و کارگاه", TECHNOLOGY: "فناوری و خلاقیت", ART_CULTURE: "هنر و فرهنگ", SPORTS: "ورزش و سلامت", BUSINESS: "کسب‌وکار و شبکه‌سازی", ENTERTAINMENT: "سرگرمی و دورهمی", OTHER: "سایر" };
   const colors = ["coral", "green", "lilac", "blue", "yellow", "pink"];
   const eventGrid = $("#eventGrid");
@@ -85,10 +85,11 @@
         data = await request(`${next.pathname.replace(/^\/api\/v1/, "")}${next.search}`);
         events.push(...rows(data));
       }
+      state.finishedEvents = events;
       $("#pastEventEmpty").hidden = events.length > 0;
       grid.innerHTML = events.map((event, index) => {
         const date = dateParts(event.start_at);
-        return `<article class="event-card past-event-card" style="animation-delay:${index * 45}ms"><div class="card-art ${colors[index % colors.length]}" data-number="${String(index + 1).padStart(2, "0")}"><span class="event-type">${escapeHTML(category(event))}</span><span class="event-date">پایان‌یافته</span></div><div class="card-body"><h3 class="card-title">${escapeHTML(event.title)}</h3><p class="card-desc">${escapeHTML(event.description || "این رویداد برگزار شده است.")}</p><div class="card-meta"><span>◷ <b>${escapeHTML(date.full)}</b></span><button class="card-action" data-public-reviews="${event.id}" data-title="${escapeHTML(event.title)}">دیدن نظرها ←</button></div></div></article>`;
+        return `<article class="event-card past-event-card" style="animation-delay:${index * 45}ms"><div class="card-art ${colors[index % colors.length]}" data-number="${String(index + 1).padStart(2, "0")}"><span class="event-type">${escapeHTML(category(event))}</span><span class="event-date">پایان‌یافته</span></div><div class="card-body"><h3 class="card-title">${escapeHTML(event.title)}</h3><p class="card-desc">${escapeHTML(event.description || "این رویداد برگزار شده است.")}</p><div class="card-meta"><span>◷ <b>${escapeHTML(date.full)}</b></span><span class="card-actions"><button class="card-action" data-finished-details="${event.id}">جزئیات</button><button class="card-action" data-public-reviews="${event.id}" data-title="${escapeHTML(event.title)}">دیدن نظرها</button></span></div></div></article>`;
       }).join("");
     } catch (error) {
       grid.innerHTML = `<div class="loading-card"><p>${escapeHTML(error.message)}</p></div>`;
@@ -100,6 +101,17 @@
       const feedback = rows(await request(`/events/${eventId}/reviews/`));
       const content = feedback.length ? `<div class="manage-list">${feedback.map(item => `<article class="manage-item feedback-item"><div><b><span class="rating-stars">${"★".repeat(item.rating)}${"☆".repeat(5 - item.rating)}</span></b><small>${escapeHTML(item.comment)}<br>${escapeHTML(dateParts(item.created_at).full)}</small></div></article>`).join("")}</div>` : '<p class="subtle-note">هنوز نظری برای این رویداد ثبت نشده.</p>';
       showManage(`نظرهای ${title}`, content, "تجربهٔ شرکت‌کنندگان · رویداد برگزارشده");
+    } catch (error) { toast(error.message); }
+  }
+  async function showFinishedEventDetails(eventId) {
+    const event = state.finishedEvents.find(item => String(item.id) === String(eventId));
+    if (!event) { toast("جزئیات رویداد پیدا نشد."); return; }
+    try {
+      const reviews = rows(await request(`/events/${event.id}/reviews/`));
+      const stages = event.stages?.length ? `<h3 class="manage-subtitle">برنامهٔ رویداد</h3><div class="manage-list">${event.stages.map(stage => `<article class="manage-item"><div><b>${escapeHTML(stage.order)}. ${escapeHTML(stage.title)}</b><small>${escapeHTML(dateParts(stage.start_at).full)}</small></div></article>`).join("")}</div>` : "";
+      const reviewList = reviews.length ? `<h3 class="manage-subtitle">نظر شرکت‌کنندگان</h3><div class="manage-list">${reviews.map(item => `<article class="manage-item feedback-item"><div><b><span class="rating-stars">${"★".repeat(item.rating)}${"☆".repeat(5 - item.rating)}</span></b><small>${escapeHTML(item.comment)}<br>${escapeHTML(dateParts(item.created_at).full)}</small></div></article>`).join("")}</div>` : '<p class="subtle-note">هنوز نظری برای این رویداد ثبت نشده.</p>';
+      const detail = `<p class="event-detail-description">${escapeHTML(event.description || "توضیحی برای این رویداد نوشته نشده است.")}</p><div class="event-detail-meta"><span>◷ شروع: ${escapeHTML(dateParts(event.start_at).full)}</span><span>◷ پایان: ${escapeHTML(dateParts(event.end_at).full)}</span><span>⌂ ظرفیت ${escapeHTML(event.capacity)} نفر</span><span>دسته‌بندی: ${escapeHTML(category(event))}</span><span>برگزارکننده: ${escapeHTML(event.organizer?.name || "Event Planet")}</span></div>${stages}${reviewList}`;
+      showManage(event.title, detail, "جزئیات رویداد برگزارشده");
     } catch (error) { toast(error.message); }
   }
   function drawEvents() {
@@ -347,7 +359,7 @@
     catch { signOut(false); }
   }
   $("#searchInput").addEventListener("input", event => { state.query = event.target.value; drawEvents(); });
-  $("#pastEventGrid").addEventListener("click", event => { const button = event.target.closest("[data-public-reviews]"); if (button) showPublicReviews(button.dataset.publicReviews, button.dataset.title); });
+  $("#pastEventGrid").addEventListener("click", event => { const details = event.target.closest("[data-finished-details]"); const reviews = event.target.closest("[data-public-reviews]"); if (details) showFinishedEventDetails(details.dataset.finishedDetails); else if (reviews) showPublicReviews(reviews.dataset.publicReviews, reviews.dataset.title); });
   $$(".suggestion-chip").forEach(button => button.addEventListener("click", () => { $("#searchInput").value = button.dataset.query; state.query = button.dataset.query; drawEvents(); document.querySelector("#events").scrollIntoView({ behavior: "smooth" }); }));
   $$(".hero-filter [data-filter]").forEach(button => button.addEventListener("click", () => { state.filter = button.dataset.filter; $$(".hero-filter [data-filter]").forEach(item => item.classList.toggle("selected", item === button)); drawEvents(); }));
   $$("[data-category-filter]").forEach(button => button.addEventListener("click", () => { state.categoryFilter = button.dataset.categoryFilter; $$("[data-category-filter]").forEach(item => item.classList.toggle("selected", item === button)); drawEvents(); }));
