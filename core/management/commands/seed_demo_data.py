@@ -3,7 +3,7 @@ from datetime import timedelta
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
-from core.models import Event, Registration, User
+from core.models import Event, Feedback, Registration, User
 
 
 class Command(BaseCommand):
@@ -18,6 +18,41 @@ class Command(BaseCommand):
         ("طراحی تجربه کاربری از صفر", "یک جلسه عملی برای آشنایی با تحقیق کاربر، طراحی مسیر و ساخت نمونه اولیه.", 33, 40, Event.Category.TECHNOLOGY),
         ("پیاده‌روی و عکاسی در طبیعت", "یک برنامه سبک برای گشت‌وگذار در طبیعت، عکاسی و آشنایی با آدم‌های تازه.", 42, 28, Event.Category.SPORTS),
         ("بازارچه هنرهای دست‌ساز", "بازارچه‌ای کوچک برای دیدن و خرید آثار هنرمندان و سازندگان محلی.", 55, 100, Event.Category.ART_CULTURE),
+    ]
+
+    FINISHED_EVENTS = [
+        {
+            "title": "دورهمی طراحی و خلاقیت",
+            "description": "یک دورهمی برای به‌اشتراک‌گذاشتن ایده‌های طراحی و تجربه‌های خلاقانه.",
+            "days_ago": 18,
+            "category": Event.Category.ART_CULTURE,
+            "reviews": [
+                (0, 5, "فضای خیلی صمیمی بود و با چند نفر آشنا شدم که علایق مشترکی داشتیم."),
+                (1, 4, "برنامه‌ریزی خوبی داشت؛ بخش گفت‌وگوها برایم جذاب‌تر بود."),
+                (2, 5, "ایده‌های تازه و کاربردی گرفتم. امیدوارم دوباره برگزار شود!"),
+            ],
+        },
+        {
+            "title": "کارگاه ساخت محصول دیجیتال",
+            "description": "یک کارگاه عملی از ایده‌پردازی تا طراحی نمونهٔ اولیهٔ محصول.",
+            "days_ago": 9,
+            "category": Event.Category.TECHNOLOGY,
+            "reviews": [
+                (1, 5, "مطالب روشن و قابل‌استفاده بودند؛ تمرین گروهی خیلی کمک کرد."),
+                (3, 4, "تجربهٔ خوبی بود و از بخش نمونه‌سازی چیزهای زیادی یاد گرفتم."),
+                (4, 5, "برگزارکننده به سؤال‌ها با حوصله جواب می‌داد. پیشنهادش می‌کنم."),
+            ],
+        },
+        {
+            "title": "صبح پیاده‌روی و عکاسی",
+            "description": "گشت‌وگذار کوتاه در شهر برای دیدن جزئیات تازه و ثبت قاب‌های ساده.",
+            "days_ago": 4,
+            "category": Event.Category.SPORTS,
+            "reviews": [
+                (0, 5, "صبح پرانرژی و متفاوتی بود؛ مسیر هم برای عکاسی عالی بود."),
+                (5, 4, "جمع دوستانه‌ای بود و از نکته‌های عکاسی استفاده کردم."),
+            ],
+        },
     ]
 
     PARTICIPANTS = [
@@ -73,9 +108,37 @@ class Command(BaseCommand):
                     defaults={"status": Registration.Status.REGISTERED},
                 )
 
+        finished_start = start_base - timedelta(days=30)
+        for sample in self.FINISHED_EVENTS:
+            start_at = finished_start + timedelta(days=sample["days_ago"])
+            event, _ = Event.objects.update_or_create(
+                title=sample["title"],
+                organizer=organizer,
+                defaults={
+                    "description": sample["description"],
+                    "category": sample["category"],
+                    "start_at": start_at,
+                    "end_at": start_at + timedelta(hours=2),
+                    "capacity": 40,
+                    "status": Event.Status.FINISHED,
+                },
+            )
+            for participant_index, rating, comment in sample["reviews"]:
+                participant = participants[participant_index]
+                Registration.objects.get_or_create(
+                    event=event,
+                    participant=participant,
+                    defaults={"status": Registration.Status.REGISTERED},
+                )
+                Feedback.objects.get_or_create(
+                    event=event,
+                    participant=participant,
+                    defaults={"rating": rating, "comment": comment},
+                )
+
         self.stdout.write(
             self.style.SUCCESS(
-                f"Demo data ready: {len(self.EVENTS)} published events and {len(participants)} sample participants "
-                f"({created_events} new events)."
+                f"Demo data ready: {len(self.EVENTS)} published events, {len(self.FINISHED_EVENTS)} finished events "
+                f"with sample reviews, and {len(participants)} participants ({created_events} new events)."
             )
         )
