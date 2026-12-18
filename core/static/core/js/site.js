@@ -2,7 +2,8 @@
   const API = "/api/v1";
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
-  const state = { events: [], filter: "all", query: "", user: null, token: localStorage.getItem("eventplanet-token"), authMode: "login", registrations: [], editingEvent: null };
+  const state = { events: [], filter: "all", categoryFilter: "all", query: "", user: null, token: localStorage.getItem("eventplanet-token"), authMode: "login", registrations: [], editingEvent: null };
+  const categoryLabels = { EDUCATION: "آموزش و کارگاه", TECHNOLOGY: "فناوری و خلاقیت", ART_CULTURE: "هنر و فرهنگ", SPORTS: "ورزش و سلامت", BUSINESS: "کسب‌وکار و شبکه‌سازی", ENTERTAINMENT: "سرگرمی و دورهمی", OTHER: "سایر" };
   const colors = ["coral", "green", "lilac", "blue", "yellow", "pink"];
   const eventGrid = $("#eventGrid");
   eventGrid?.addEventListener("click", event => {
@@ -45,11 +46,7 @@
     return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
   }
   function category(event) {
-    const text = `${event.title} ${event.description}`.toLowerCase();
-    if (/کد|فناوری|تکنولوژی|طراحی|استارت|برنامه|دیجیتال|tech|design|code/i.test(text)) return "فناوری و خلاقیت";
-    if (/هنر|موسیقی|فیلم|کتاب|عکاس|نقاش|فرهنگ|art|music/i.test(text)) return "هنر و فرهنگ";
-    if (/ورزش|دویدن|طبیعت|پیاده|کوهنورد|سلامت|sport|yoga/i.test(text)) return "زندگی و تجربه";
-    return "دورهمی و گفت‌وگو";
+    return categoryLabels[event.category] || categoryLabels.OTHER;
   }
   function toast(message) { const el = $("#toast"); el.textContent = message; el.classList.add("show"); clearTimeout(toast.timer); toast.timer = setTimeout(() => el.classList.remove("show"), 3000); }
   function openModal(id) { const modal = $(`#${id}`); modal.hidden = false; document.body.style.overflow = "hidden"; $("input,textarea,select", modal)?.focus(); }
@@ -75,7 +72,7 @@
   }
   function drawEvents() {
     const query = state.query.trim().toLocaleLowerCase("fa-IR");
-    const events = state.events.filter(event => (!query || `${event.title} ${event.description} ${category(event)}`.toLocaleLowerCase("fa-IR").includes(query)) && (state.filter !== "soon" || new Date(event.start_at) > new Date()));
+    const events = state.events.filter(event => (!query || `${event.title} ${event.description} ${category(event)}`.toLocaleLowerCase("fa-IR").includes(query)) && (state.filter !== "soon" || new Date(event.start_at) > new Date()) && (state.categoryFilter === "all" || event.category === state.categoryFilter));
     $("#eventCount").textContent = `${new Intl.NumberFormat("fa-IR").format(events.length)} رویداد پیدا شد`;
     $("#emptyState").hidden = events.length !== 0;
     if (!events.length) { $("#eventGrid").innerHTML = ""; return; }
@@ -133,6 +130,7 @@
       const event = await request(`/organizer/events/${id}/`);
       state.editingEvent = id;
       const form = $("#eventForm"); form.elements.title.value = event.title; form.elements.description.value = event.description || "";
+      form.elements.category.value = event.category || "OTHER";
       form.elements.start_at.value = localDateTime(event.start_at); form.elements.end_at.value = localDateTime(event.end_at); form.elements.capacity.value = event.capacity;
       $("#eventModalTitle").textContent = "ویرایش رویداد"; $("#eventSubmit").innerHTML = "ذخیرهٔ تغییرات <span>←</span>"; $("#eventMessage").textContent = ""; openModal("eventModal");
     } catch (error) { toast(error.message); }
@@ -316,7 +314,8 @@
   }
   $("#searchInput").addEventListener("input", event => { state.query = event.target.value; drawEvents(); });
   $$(".suggestion-chip").forEach(button => button.addEventListener("click", () => { $("#searchInput").value = button.dataset.query; state.query = button.dataset.query; drawEvents(); document.querySelector("#events").scrollIntoView({ behavior: "smooth" }); }));
-  $$(".filter-pill").forEach(button => button.addEventListener("click", () => { state.filter = button.dataset.filter; $$(".filter-pill").forEach(item => item.classList.toggle("selected", item === button)); drawEvents(); }));
+  $$(".hero-filter [data-filter]").forEach(button => button.addEventListener("click", () => { state.filter = button.dataset.filter; $$(".hero-filter [data-filter]").forEach(item => item.classList.toggle("selected", item === button)); drawEvents(); }));
+  $$("[data-category-filter]").forEach(button => button.addEventListener("click", () => { state.categoryFilter = button.dataset.categoryFilter; $$("[data-category-filter]").forEach(item => item.classList.toggle("selected", item === button)); drawEvents(); }));
   $("#authOpen").addEventListener("click", () => { setAuthMode("login"); openModal("authModal"); });
   $$(".auth-tab").forEach(button => button.addEventListener("click", () => setAuthMode(button.dataset.authMode)));
   $("#authForm").addEventListener("submit", event => { event.preventDefault(); authenticate(event.currentTarget); });

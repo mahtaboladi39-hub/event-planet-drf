@@ -95,7 +95,7 @@ class EventSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Event
-        fields = ["id", "title", "description", "start_at", "end_at", "capacity", "organizer", "status", "stages", "attributes", "created_at", "updated_at"]
+        fields = ["id", "title", "description", "category", "start_at", "end_at", "capacity", "organizer", "status", "stages", "attributes", "created_at", "updated_at"]
         read_only_fields = ["id", "organizer", "status", "created_at", "updated_at"]
 
     def get_stages(self, event):

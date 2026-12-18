@@ -28,6 +28,9 @@ class PublicEventListView(generics.ListAPIView):
         search = self.request.query_params.get("search")
         if search:
             events = events.filter(Q(title__icontains=search) | Q(description__icontains=search))
+        category = self.request.query_params.get("category")
+        if category and category in Event.Category.values:
+            events = events.filter(category=category)
         return events.order_by("start_at", "pk")
 
 

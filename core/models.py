@@ -77,6 +77,15 @@ class User(AbstractUser):
 
 
 class Event(models.Model):
+    class Category(models.TextChoices):
+        EDUCATION = "EDUCATION", "آموزش و کارگاه"
+        TECHNOLOGY = "TECHNOLOGY", "فناوری و خلاقیت"
+        ART_CULTURE = "ART_CULTURE", "هنر و فرهنگ"
+        SPORTS = "SPORTS", "ورزش و سلامت"
+        BUSINESS = "BUSINESS", "کسب‌وکار و شبکه‌سازی"
+        ENTERTAINMENT = "ENTERTAINMENT", "سرگرمی و دورهمی"
+        OTHER = "OTHER", "سایر"
+
     class Status(models.TextChoices):
         DRAFT = "DRAFT", "Draft"
         PUBLISHED = "PUBLISHED", "Published"
@@ -85,6 +94,7 @@ class Event(models.Model):
 
     title = models.CharField(max_length=200)
     description = models.TextField(blank=True)
+    category = models.CharField(max_length=20, choices=Category.choices, default=Category.OTHER)
     start_at = models.DateTimeField()
     end_at = models.DateTimeField()
     capacity = models.PositiveIntegerField(validators=[MinValueValidator(1)])

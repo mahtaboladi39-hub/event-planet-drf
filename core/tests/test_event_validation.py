@@ -51,6 +51,23 @@ class EventValidationTests(APITestCase):
         self.assertEqual(invalid_dates.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertEqual(invalid_capacity.status_code, status.HTTP_400_BAD_REQUEST)
 
+    def test_event_category_is_saved_and_public_events_can_be_filtered_by_it(self):
+        created = self.client.post(
+            reverse("organizer-events"),
+            self.event_payload(category=Event.Category.SPORTS),
+            format="json",
+        )
+        self.assertEqual(created.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(created.data["category"], Event.Category.SPORTS)
+
+        event = Event.objects.get(pk=created.data["id"])
+        event.transition_to(Event.Status.PUBLISHED)
+        filtered = self.client.get(
+            reverse("public-events"), {"category": Event.Category.SPORTS}
+        )
+        self.assertEqual(filtered.status_code, status.HTTP_200_OK)
+        self.assertEqual(filtered.data["results"][0]["category"], Event.Category.SPORTS)
+
     def test_event_status_is_read_only_and_only_valid_transitions_are_allowed(self):
         created = self.client.post(
             reverse("organizer-events"), self.event_payload(status="PUBLISHED"), format="json"
