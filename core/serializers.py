@@ -15,16 +15,21 @@ class AttributeValueField(serializers.Field):
 
 class SignupSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True, min_length=8)
+    role = serializers.ChoiceField(choices=User.Role.choices, required=False, default=User.Role.PARTICIPANT)
 
     class Meta:
         model = User
-        fields = ["id", "email", "password", "name"]
+        fields = ["id", "email", "password", "name", "role"]
 
     def validate(self, attrs):
-        if "role" in self.initial_data:
-            raise serializers.ValidationError({"role": "Role cannot be set through public signup."})
+        if "is_organizer" in self.initial_data or "is_staff" in self.initial_data or "is_superuser" in self.initial_data:
+            raise serializers.ValidationError({"role": "Account permissions cannot be set through public signup."})
+        email = attrs.get("email", "")
+        role = attrs.get("role", User.Role.PARTICIPANT)
+        if User.objects.filter(email__iexact=email, role=role).exists():
+            raise serializers.ValidationError({"email": "An account with this email and account type already exists."})
 
-        user = User(email=attrs.get("email", ""), name=attrs.get("name", ""))
+        user = User(email=email, name=attrs.get("name", ""), role=role)
         try:
             validate_password(attrs["password"], user=user)
         except DjangoValidationError as exc:
@@ -33,7 +38,36 @@ class SignupSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         password = validated_data.pop("password")
-        return User.objects.create_user(password=password, role=User.Role.PARTICIPANT, is_organizer=False, **validated_data)
+        role = validated_data.pop("role", User.Role.PARTICIPANT)
+        return User.objects.create_user(password=password, role=role, is_organizer=False, **validated_data)
+
+
+class RoleLoginSerializer(serializers.Serializer):
+    email = serializers.EmailField(required=False)
+    username = serializers.EmailField(required=False, write_only=True)
+    password = serializers.CharField(write_only=True)
+    role = serializers.ChoiceField(choices=User.Role.choices, required=False)
+
+    def validate(self, attrs):
+        email = attrs.get("email") or attrs.get("username")
+        if not email:
+            raise serializers.ValidationError({"email": "This field is required."})
+        if attrs.get("email") and attrs.get("username") and attrs["email"].lower() != attrs["username"].lower():
+            raise serializers.ValidationError({"email": "Provide one email address."})
+
+        users = User.objects.filter(email__iexact=email)
+        role = attrs.get("role")
+        if role:
+            users = users.filter(role=role)
+        elif users.values("role").distinct().count() > 1:
+            raise serializers.ValidationError({"role": "Choose whether to sign in as a participant or organizer."})
+
+        password = attrs["password"]
+        user = next((candidate for candidate in users if candidate.check_password(password) and candidate.is_active), None)
+        if user is None:
+            raise serializers.ValidationError({"detail": "Invalid email, account type, or password."})
+        attrs["user"] = user
+        return attrs
 
 
 class UserSerializer(serializers.ModelSerializer):

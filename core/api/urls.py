@@ -1,7 +1,5 @@
 from django.urls import path
-from rest_framework.authtoken.views import obtain_auth_token
-
-from core.api.auth import MeView, SignupView
+from core.api.auth import MeView, RoleLoginView, SignupView
 from core.api.events import (
     EventFeedbackView,
     EventResultsView,
@@ -27,7 +25,7 @@ from core.api.registrations import RegistrationCancelView, RegistrationCreateVie
 urlpatterns = [
     path("health/", HealthView.as_view(), name="health"),
     path("auth/register/", SignupView.as_view(), name="register"),
-    path("auth/login/", obtain_auth_token, name="login"),
+    path("auth/login/", RoleLoginView.as_view(), name="login"),
     path("auth/me/", MeView.as_view(), name="me"),
     path("events/", PublicEventListView.as_view(), name="public-events"),
     path("events/<int:pk>/", PublicEventDetailView.as_view(), name="public-event-detail"),

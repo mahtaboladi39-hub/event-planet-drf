@@ -57,7 +57,7 @@
   function setAuthMode(mode) {
     state.authMode = mode;
     $$(".auth-tab").forEach(tab => tab.classList.toggle("active", tab.dataset.authMode === mode));
-    $("#nameField").hidden = mode !== "register"; $("#roleField").hidden = mode !== "register";
+    $("#nameField").hidden = mode !== "register"; $("#roleField").hidden = false;
     $("#authSubmit").innerHTML = mode === "register" ? "ساخت حساب <span>←</span>" : "ورود به حساب <span>←</span>";
     $("#authMessage").textContent = "";
     $("#authForm [name=password]").autocomplete = mode === "register" ? "new-password" : "current-password";
@@ -291,7 +291,7 @@
       if (state.authMode === "register") {
         await request("/auth/register/", { method: "POST", body: JSON.stringify(values) });
       }
-      const login = await request("/auth/login/", { method: "POST", body: JSON.stringify({ username: values.email, password: values.password }) });
+      const login = await request("/auth/login/", { method: "POST", body: JSON.stringify({ email: values.email, password: values.password, role: values.role }) });
       state.token = login.token; localStorage.setItem("eventplanet-token", login.token); state.user = await request("/auth/me/"); updateHeader(); closeModal("authModal"); form.reset();
       toast(state.authMode === "register" ? "حسابت ساخته شد، خوش اومدی!" : `خوش اومدی ${state.user.name || ""}`); drawEvents();
       if (canOrganize(state.user)) await loadMyEvents();

@@ -11,9 +11,21 @@ class UserManager(BaseUserManager):
     def create_user(self, email, password=None, **extra_fields):
         if not email:
             raise ValueError("Email is required")
-        user = self.model(email=self.normalize_email(email), **extra_fields)
+        email = self.normalize_email(email).strip().lower()
+        role = extra_fields.get("role", User.Role.PARTICIPANT)
+        if self.filter(email__iexact=email, role=role).exists():
+            raise ValueError("An account with this email and role already exists.")
+        user = self.model(email=email, **extra_fields)
         user.set_password(password)
         user.save(using=self._db)
+        return user
+
+    def get_by_natural_key(self, email):
+        user = self.filter(email__iexact=email, is_staff=True).first()
+        if user is None:
+            user = self.filter(email__iexact=email, role=User.Role.ORGANIZER).first()
+        if user is None:
+            raise self.model.DoesNotExist
         return user
 
     def create_superuser(self, email, password=None, **extra_fields):
@@ -30,10 +42,15 @@ class User(AbstractUser):
         ORGANIZER = "ORGANIZER", "Organizer"
 
     username = None
-    email = models.EmailField(unique=True)
+    email = models.EmailField()
     name = models.CharField(max_length=150, blank=True)
     role = models.CharField(max_length=20, choices=Role.choices, default=Role.PARTICIPANT)
     is_organizer = models.BooleanField(default=False)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["email", "role"], name="unique_user_email_per_role")
+        ]
 
     @property
     def can_organize_events(self):
@@ -43,8 +60,20 @@ class User(AbstractUser):
     REQUIRED_FIELDS = []
     objects = UserManager()
 
+    def clean(self):
+        super().clean()
+        if self._state.adding and self.email and type(self).objects.filter(
+            email__iexact=self.email, role=self.role
+        ).exists():
+            raise ValidationError({"email": "An account with this email and role already exists."})
+
+    def save(self, *args, **kwargs):
+        if self._state.adding and self.email:
+            self.email = self.email.strip().lower()
+        super().save(*args, **kwargs)
+
     def __str__(self):
-        return self.email
+        return f"{self.email} ({self.get_role_display()})"
 
 
 class Event(models.Model):

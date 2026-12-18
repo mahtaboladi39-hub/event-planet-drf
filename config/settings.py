@@ -86,6 +86,9 @@ DATABASES = {"default": {
 }}
 
 AUTH_USER_MODEL = "core.User"
+AUTHENTICATION_BACKENDS = ["core.auth_backends.EmailRoleBackend"]
+# Duplicate role-scoped accounts intentionally share email; login selects an account by role.
+SILENCED_SYSTEM_CHECKS = ["auth.W004"]
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},

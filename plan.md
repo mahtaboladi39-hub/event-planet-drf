@@ -45,16 +45,17 @@ The project requirements are defined in the accompanying `HW_L5_03_DRF_[EVENT PL
 
 ## Phase 1 — Authentication and role-assignment security
 
-### 1.1 Prevent public self-assignment of privileged roles
+### 1.1 Separate accounts for participant and organizer roles
 
-The current `SignupSerializer` exposes `role` as a writable field. A public caller may therefore attempt to create an Organizer account by submitting `role: "ORGANIZER"`.
+The product supports two distinct accounts for the same email address: one `PARTICIPANT` and one `ORGANIZER`. The selected account type is part of registration and login; account permissions such as staff or superuser remain server-controlled.
 
-- [x] Remove `role` from writable public signup input.
-- [x] Assign `PARTICIPANT` server-side for public signups.
-- [x] Ensure attempts to submit a role cannot elevate privileges (prefer rejecting unexpected input or safely ignoring it, consistently with the API's validation conventions).
-- [x] Keep Organizer creation available only through a deliberate trusted path, such as Django admin/superuser or a documented controlled provisioning process.
-- [x] Ensure `create_superuser` still creates a valid superuser and does not accidentally weaken public signup.
-- [x] Update README signup examples and role-provisioning documentation.
+- [x] Allow one account per email and role, protected by a database uniqueness constraint.
+- [x] Normalize new email addresses and reject case-insensitive duplicates for the same role.
+- [x] Let public signup choose only `PARTICIPANT` or `ORGANIZER`; never accept `is_organizer`, `is_staff`, or `is_superuser` from signup.
+- [x] Require account type at login when an email has accounts in both roles; retain the old email-only login form for single-account emails.
+- [x] Keep passwords and tokens separate for each role account and make Django admin login resolve staff accounts safely.
+- [x] Ensure `create_superuser` still creates a valid superuser when the email already has a participant account.
+- [x] Update README and both account screens to explain and support the separate role accounts.
 
 ### 1.2 Authentication behavior
 
@@ -62,7 +63,7 @@ The current `SignupSerializer` exposes `role` as a writable field. A public call
 - [x] Verify authenticated users with the wrong role receive `403`.
 - [x] Verify `/auth/me/` is protected and returns only the current user's own account details.
 - [x] Verify password values do not appear in API responses; signup/API serializers use write-only password input, and code review found no application request-body logging.
-- [x] Add tests for valid login, invalid credentials, token access, and signup role escalation attempts.
+- [x] Add tests for role-specific signup/login, same-email accounts, invalid credentials, token access, and privilege-flag rejection.
 
 **Acceptance criteria:** covered by automated tests for public signup, Organizer API access, and authenticated account access.
 

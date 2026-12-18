@@ -46,7 +46,7 @@
 docker compose exec web python manage.py test
 ```
 
-ثبت‌نام عمومی فقط حساب `PARTICIPANT` می‌سازد و ارسال فیلد `role` با خطای اعتبارسنجی رد می‌شود. برای اعطای دسترسی برگزارکننده، مدیر می‌تواند در پنل `/admin/` گزینهٔ `is_organizer` را برای همان حساب فعال کند و نقش `PARTICIPANT` را نگه دارد؛ بنابراین یک حساب با همان ایمیل هم در رویدادها شرکت می‌کند و هم رویداد می‌سازد. `createsuperuser` یک حساب مدیر با دسترسی برگزارکننده می‌سازد.
+برای هر ایمیل می‌توان یک حساب `PARTICIPANT` و یک حساب جداگانهٔ `ORGANIZER` ساخت. هر کدام رمز، شناسه و توکن خودش را دارد؛ در فرم ورود، نوع حساب را انتخاب کنید. برای سازگاری با API قدیمی، اگر ایمیل فقط به یک نوع حساب تعلق داشته باشد، ورود بدون `role` هم پذیرفته می‌شود. ارسال `is_organizer`, `is_staff` یا `is_superuser` در ثبت‌نام عمومی رد می‌شود. `createsuperuser` همچنان حساب مدیر می‌سازد.
 
 ## تصمیم‌های طراحی
 
@@ -70,9 +70,9 @@ Lists return 20 items per page. Use `?page=2` to request the next page; paginate
 
 | Method | Path | دسترسی | کاربرد |
 |---|---|---|---|
-| POST | `/auth/register/` | عمومی | ساخت حساب شرکت‌کننده با `email`, `password`, `name`؛ رمز با سیاست Django بررسی می‌شود؛ نقش ورودی پذیرفته نمی‌شود |
+| POST | `/auth/register/` | عمومی | ساخت حساب با `email`, `password`, `name` و `role` (`PARTICIPANT` یا `ORGANIZER`؛ پیش‌فرض شرکت‌کننده)؛ هر ایمیل حداکثر یک حساب از هر نوع دارد |
 | GET | `/health/` | عمومی | بررسی پاسخ‌گویی API |
-| POST | `/auth/login/` | عمومی | ورود و دریافت token با `username` (ایمیل) و `password` |
+| POST | `/auth/login/` | عمومی | ورود و دریافت token با `email`, `password` و `role`؛ اگر ایمیل چند حساب دارد، نوع حساب الزامی است |
 | GET | `/auth/me/` | کاربر واردشده | اطلاعات حساب فعلی |
 | GET | `/events/` | عمومی | فهرست رویدادهای منتشرشده؛ جست‌وجو در عنوان و توضیحات با `?search=`؛ اطلاعات عمومی برگزارکننده فقط شناسه و نام است |
 | GET | `/events/{id}/` | عمومی | جزئیات رویداد منتشرشده، مراحل و ویژگی‌ها؛ بدون ایمیل برگزارکننده |
@@ -98,23 +98,31 @@ Lists return 20 items per page. Use `?page=2` to request the next page; paginate
 
 ### نمونهٔ درخواست‌ها
 
-ثبت‌نام عمومی فقط شرکت‌کننده می‌سازد و فیلد `role` را نپذیرفته و با خطای ۴۰۰ رد می‌کند:
+برای ساخت حساب شرکت‌کننده، نقش را مشخص کنید:
 
 ```bash
 curl -X POST http://localhost:8000/api/v1/auth/register/ \
   -H "Content-Type: application/json" \
-  -d '{"email":"member@example.com","name":"Member","password":"Safe-Password-123!"}'
+  -d '{"email":"member@example.com","name":"Member","password":"Safe-Password-123!","role":"PARTICIPANT"}'
 ```
 
-ورود، سپس در درخواست‌های محافظت‌شده از token استفاده کنید:
+برای همان ایمیل می‌توانید حساب برگزارکنندهٔ جداگانه بسازید:
+
+```bash
+curl -X POST http://localhost:8000/api/v1/auth/register/ \
+  -H "Content-Type: application/json" \
+  -d '{"email":"member@example.com","name":"Member Host","password":"Another-Password-456!","role":"ORGANIZER"}'
+```
+
+ورود باید نوع حساب را هم مشخص کند؛ سپس در درخواست‌های محافظت‌شده از token همان حساب استفاده کنید:
 
 ```bash
 curl -X POST http://localhost:8000/api/v1/auth/login/ \
   -H "Content-Type: application/json" \
-  -d '{"username":"member@example.com","password":"Safe-Password-123!"}'
+  -d '{"email":"member@example.com","password":"Safe-Password-123!","role":"PARTICIPANT"}'
 ```
 
-پس از اینکه مدیر، `is_organizer` را برای همان حساب فعال کرد، برگزارکننده می‌تواند پیش‌نویس بسازد و آن را منتشر کند:
+پس از ورود با حساب `ORGANIZER`، برگزارکننده می‌تواند پیش‌نویس بسازد و آن را منتشر کند:
 
 ```bash
 curl -X POST http://localhost:8000/api/v1/organizer/events/ \

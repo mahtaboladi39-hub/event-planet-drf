@@ -4,7 +4,8 @@
   const message = document.querySelector("#organizerMessage");
   const submit = document.querySelector("#organizerSubmit");
   const modes = [...document.querySelectorAll("[data-mode]")];
-  const mode = "login";
+  const nameField = document.querySelector("#organizerNameField");
+  let mode = "login";
 
   async function request(path, body) {
     const response = await fetch(`${API}${path}`, {
@@ -20,18 +21,32 @@
     return data;
   }
 
-  modes.forEach(button => button.classList.toggle("active", button.dataset.mode === mode));
+  function setMode(nextMode) {
+    mode = nextMode;
+    modes.forEach(button => button.classList.toggle("active", button.dataset.mode === mode));
+    nameField.hidden = mode !== "register";
+    form.elements.password.autocomplete = mode === "register" ? "new-password" : "current-password";
+    document.querySelector("#organizerTitle").textContent = mode === "register" ? "ساخت حساب جداگانه برگزارکننده" : "ورود برگزارکننده";
+    submit.innerHTML = mode === "register" ? "ساخت حساب و ورود <span>←</span>" : "ورود به مدیریت رویدادها <span>←</span>";
+    message.textContent = "";
+  }
+
+  modes.forEach(button => button.addEventListener("click", () => setMode(button.dataset.mode)));
+  setMode(mode);
   form.addEventListener("submit", async event => {
     event.preventDefault();
     const values = Object.fromEntries(new FormData(form));
     submit.disabled = true;
     message.textContent = "";
     try {
-      const login = await request("/auth/login/", { username: values.email, password: values.password });
+      if (mode === "register") {
+        await request("/auth/register/", { ...values, role: "ORGANIZER" });
+      }
+      const login = await request("/auth/login/", { email: values.email, password: values.password, role: "ORGANIZER" });
       const response = await fetch(`${API}/auth/me/`, { headers: { Authorization: `Token ${login.token}` } });
       const user = await response.json();
-      if (!response.ok || !(user.is_organizer || user.role === "ORGANIZER")) {
-        throw new Error("این حساب هنوز نقش برگزارکننده ندارد. از مدیر سامانه بخواه نقش را برای همین ایمیل فعال کند.");
+      if (!response.ok || user.role !== "ORGANIZER") {
+        throw new Error("با حساب برگزارکننده وارد شو یا یک حساب جداگانه بساز.");
       }
       localStorage.setItem("eventplanet-token", login.token);
       window.location.href = "/";

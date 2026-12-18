@@ -21,10 +21,11 @@
     <section class="organizer-auth-card">
       <div class="eyebrow muted"><span class="eyebrow-line"></span> برای برگزارکننده‌ها</div>
       <h1 id="organizerTitle">ورود برگزارکننده</h1>
-      <p class="organizer-intro">مدیر سامانه می‌تواند دسترسی برگزارکنندگی را به همین ایمیل حساب شرکت‌کننده اضافه کند؛ هر دو دسترسی با یک حساب کار می‌کنند.</p>
-      <div class="organizer-tabs"><button class="organizer-tab active" type="button" data-mode="login">ورود برگزارکننده</button></div>
-      <p class="organizer-notice" id="organizerNotice">حساب برگزارکننده باید از قبل توسط مدیر سامانه تأیید شده باشد.</p>
+      <p class="organizer-intro">اگر برای شرکت در رویداد حساب داری، می‌توانی با همان ایمیل یک حساب جداگانه برای برگزاری رویداد بسازی.</p>
+      <div class="organizer-tabs"><button class="organizer-tab active" type="button" data-mode="login">ورود</button><button class="organizer-tab" type="button" data-mode="register">ساخت حساب جدا</button></div>
+      <p class="organizer-notice" id="organizerNotice">نوع حساب برگزارکننده جدا از حساب شرکت‌کننده است؛ برای هر دو می‌توانی یک ایمیل داشته باشی.</p>
       <form id="organizerAuthForm">
+        <label class="field-label" id="organizerNameField" hidden>نام و نام خانوادگی<input name="name" autocomplete="name" placeholder="مثلاً سارا احمدی"></label>
         <label class="field-label">ایمیل<input name="email" type="email" autocomplete="email" required placeholder="name@example.com"></label>
         <label class="field-label">رمز عبور<input name="password" type="password" autocomplete="current-password" minlength="8" required placeholder="رمز عبور"></label>
         <button class="button button-orange form-submit" id="organizerSubmit" type="submit">ورود به مدیریت رویدادها <span>←</span></button>
