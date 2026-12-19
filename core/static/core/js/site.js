@@ -5,6 +5,8 @@
   const state = { events: [], finishedEvents: [], filter: "all", categoryFilter: "all", query: "", user: null, token: localStorage.getItem("eventplanet-token"), authMode: "login", registrations: [], editingEvent: null };
   const categoryLabels = { EDUCATION: "آموزش و کارگاه", TECHNOLOGY: "فناوری و خلاقیت", ART_CULTURE: "هنر و فرهنگ", SPORTS: "ورزش و سلامت", BUSINESS: "کسب‌وکار و شبکه‌سازی", ENTERTAINMENT: "سرگرمی و دورهمی", OTHER: "سایر" };
   const colors = ["coral", "green", "lilac", "blue", "yellow", "pink"];
+  const jalaliFormatter = new Intl.DateTimeFormat("en-US-u-ca-persian-nu-latn", { year: "numeric", month: "numeric", day: "numeric", timeZone: "UTC" });
+  const localJalaliFormatter = new Intl.DateTimeFormat("en-US-u-ca-persian-nu-latn", { year: "numeric", month: "numeric", day: "numeric" });
   const eventGrid = $("#eventGrid");
   eventGrid?.addEventListener("click", event => {
     const card = event.target.closest("[data-event-card]");
@@ -43,11 +45,33 @@
   }
   function localDateTime(value) {
     const date = new Date(value);
-    return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+    const parts = Object.fromEntries(localJalaliFormatter.formatToParts(date).map(part => [part.type, Number(part.value)]));
+    const pad = number => String(number).padStart(2, "0");
+    return `${parts.year}/${pad(parts.month)}/${pad(parts.day)} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
   }
   function isoDateTime(value, label) {
-    const date = new Date(value);
-    if (!value || Number.isNaN(date.getTime())) throw new Error(`${label} را همراه با ساعت کامل وارد کن.`);
+    const digits = String(value || "").replace(/[۰-۹]/g, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit))).replace(/[٠-٩]/g, digit => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit))).trim();
+    const match = digits.match(/^(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})[ T،]+(\d{1,2}):(\d{2})$/);
+    if (!match) throw new Error(`${label} را به شکل شمسی «۱۴۰۵/۰۹/۲۸ ۱۴:۳۰» وارد کن.`);
+    const [, yearText, monthText, dayText, hourText, minuteText] = match;
+    const jalali = [Number(yearText), Number(monthText), Number(dayText)];
+    const [hour, minute] = [Number(hourText), Number(minuteText)];
+    if (jalali[1] < 1 || jalali[1] > 12 || jalali[2] < 1 || jalali[2] > 31 || hour > 23 || minute > 59) throw new Error(`${label} معتبر نیست؛ تاریخ و ساعت را بررسی کن.`);
+    const key = parts => `${parts.year}-${String(parts.month).padStart(2, "0")}-${String(parts.day).padStart(2, "0")}`;
+    const target = `${jalali[0]}-${String(jalali[1]).padStart(2, "0")}-${String(jalali[2]).padStart(2, "0")}`;
+    let low = Date.UTC(jalali[0] + 621, 0, 1) / 86400000;
+    let high = Date.UTC(jalali[0] + 623, 0, 1) / 86400000;
+    while (low < high) {
+      const mid = Math.floor((low + high) / 2);
+      const parts = Object.fromEntries(jalaliFormatter.formatToParts(new Date(mid * 86400000)).map(part => [part.type, Number(part.value)]));
+      if (key(parts) < target) low = mid + 1;
+      else high = mid;
+    }
+    const dayParts = Object.fromEntries(jalaliFormatter.formatToParts(new Date(low * 86400000)).map(part => [part.type, Number(part.value)]));
+    if (key(dayParts) !== target) throw new Error(`${label} معتبر نیست؛ روز واردشده در این ماه وجود ندارد.`);
+    const gregorian = new Date(low * 86400000);
+    const date = new Date(gregorian.getUTCFullYear(), gregorian.getUTCMonth(), gregorian.getUTCDate(), hour, minute);
+    if (Number.isNaN(date.getTime())) throw new Error(`${label} معتبر نیست؛ تاریخ و ساعت را بررسی کن.`);
     return date.toISOString();
   }
   function category(event) {
@@ -235,7 +259,7 @@
     try {
       const stages = rows(await request(`/organizer/events/${eventId}/stages/`));
       const list = stages.length ? `<div class="manage-list">${stages.map(stage => `<article class="manage-item"><div><b>${escapeHTML(stage.order)}. ${escapeHTML(stage.title)}</b><small>${escapeHTML(dateParts(stage.start_at).full)} · ${escapeHTML(stage.speaker || "بدون سخنران")}</small></div><span class="row-actions"><button class="row-action" data-edit-stage="${stage.id}">ویرایش</button><button class="row-action danger-action" data-delete-stage="${stage.id}">حذف</button></span></article>`).join("")}</div>` : '<p class="subtle-note">برای این رویداد هنوز مرحله‌ای نساخته‌ای.</p>';
-      showManage("برنامهٔ رویداد", `${list}<form id="stageForm" class="event-form compact-form" data-event="${eventId}"><h3 class="full-field">افزودن مرحله</h3><input type="hidden" name="stage_id"><label class="field-label">شمارهٔ ترتیب<input name="order" type="number" min="1" required></label><label class="field-label">عنوان مرحله<input name="title" required></label><label class="field-label">شروع<input name="start_at" type="datetime-local" required></label><label class="field-label">پایان<input name="end_at" type="datetime-local" required></label><label class="field-label">سخنران<input name="speaker"></label><label class="field-label">داور<input name="judge"></label><label class="field-label">مربی<input name="coach"></label><label class="field-label full-field">توضیح<textarea name="description" rows="2"></textarea></label><button class="button button-orange form-submit full-field" id="stageSubmit">افزودن مرحله <span>←</span></button><p class="form-message full-field" id="stageMessage" aria-live="polite"></p></form>`);
+      showManage("برنامهٔ رویداد", `${list}<form id="stageForm" class="event-form compact-form" data-event="${eventId}"><h3 class="full-field">افزودن مرحله</h3><input type="hidden" name="stage_id"><label class="field-label">شمارهٔ ترتیب<input name="order" type="number" min="1" required></label><label class="field-label">عنوان مرحله<input name="title" required></label><label class="field-label">شروع<input name="start_at" class="jalali-datetime" type="text" dir="ltr" inputmode="numeric" placeholder="۱۴۰۵/۰۹/۲۸ ۱۴:۳۰" autocomplete="off" required></label><label class="field-label">پایان<input name="end_at" class="jalali-datetime" type="text" dir="ltr" inputmode="numeric" placeholder="۱۴۰۵/۰۹/۲۸ ۱۶:۳۰" autocomplete="off" required></label><label class="field-label">سخنران<input name="speaker"></label><label class="field-label">داور<input name="judge"></label><label class="field-label">مربی<input name="coach"></label><label class="field-label full-field">توضیح<textarea name="description" rows="2"></textarea></label><button class="button button-orange form-submit full-field" id="stageSubmit">افزودن مرحله <span>←</span></button><p class="form-message full-field" id="stageMessage" aria-live="polite"></p></form>`);
       $$("[data-edit-stage]", $("#manageBody")).forEach(button => button.addEventListener("click", () => editStage(eventId, button.dataset.editStage)));
       $$("[data-delete-stage]", $("#manageBody")).forEach(button => button.addEventListener("click", () => deleteStage(eventId, button.dataset.deleteStage)));
       $("#stageForm").addEventListener("submit", submitStage);
