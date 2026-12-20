@@ -135,16 +135,19 @@ class Command(BaseCommand):
                     "description": description,
                     "start_at": multi_start + timedelta(hours=start_hour),
                     "end_at": multi_start + timedelta(hours=end_hour),
+                    "capacity": 12 + order * 4,
                     "speaker": "Event Planet Team",
                 },
             )
         for participant in participants[:4]:
+            selected_stage = multi_event.stages.order_by("order").first() if participant == participants[0] else None
             Registration.objects.update_or_create(
                 event=multi_event,
                 participant=participant,
+                stage=selected_stage,
                 defaults={
                     "status": Registration.Status.REGISTERED,
-                    "scope": Registration.Scope.FIRST_STAGE if participant == participants[0] else Registration.Scope.EVENT,
+                    "scope": Registration.Scope.STAGE if selected_stage else Registration.Scope.EVENT,
                 },
             )
 

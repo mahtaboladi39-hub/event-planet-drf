@@ -128,7 +128,7 @@ class EventSerializer(serializers.ModelSerializer):
 class StageSerializer(serializers.ModelSerializer):
     class Meta:
         model = Stage
-        fields = ["id", "event", "order", "title", "description", "start_at", "end_at", "speaker", "judge", "coach", "created_at"]
+        fields = ["id", "event", "order", "title", "description", "start_at", "end_at", "capacity", "speaker", "judge", "coach", "created_at"]
         read_only_fields = ["id", "event", "created_at"]
 
     def validate(self, attrs):
@@ -239,12 +239,14 @@ class RegistrationSerializer(serializers.ModelSerializer):
     event_start_at = serializers.DateTimeField(source="event.start_at", read_only=True)
     event_end_at = serializers.DateTimeField(source="event.end_at", read_only=True)
     event_capacity = serializers.IntegerField(source="event.capacity", read_only=True)
+    stage_title = serializers.CharField(source="stage.title", read_only=True, allow_null=True)
+    stage_capacity = serializers.IntegerField(source="stage.capacity", read_only=True, allow_null=True)
     event_status = serializers.CharField(source="event.status", read_only=True)
     organizer_name = serializers.CharField(source="event.organizer.name", read_only=True)
 
     class Meta:
         model = Registration
-        fields = ["id", "event", "event_title", "event_description", "event_start_at", "event_end_at", "event_capacity", "event_status", "organizer_name", "status", "scope", "registered_at"]
+        fields = ["id", "event", "stage", "stage_title", "stage_capacity", "event_title", "event_description", "event_start_at", "event_end_at", "event_capacity", "event_status", "organizer_name", "status", "scope", "registered_at"]
         read_only_fields = fields
 
 

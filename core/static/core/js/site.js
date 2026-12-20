@@ -157,13 +157,17 @@
     if (state.user.role !== "PARTICIPANT") { toast("ثبت‌نام رویداد برای حساب شرکت‌کننده است."); return; }
     const event = state.events.find(item => String(item.id) === String(id));
     let scope = "EVENT";
+    let stage = null;
     if (event?.stages?.length) {
-      const choice = window.prompt("این رویداد چندمرحله‌ای است. عدد گزینه را وارد کن:\n1) ثبت‌نام در کل رویداد\n2) فقط مرحله اول", "1");
+      const options = event.stages.map((item, index) => `${index + 2}) فقط مرحله ${item.order}: ${item.title}`).join("\n");
+      const choice = window.prompt(`این رویداد چندمرحله‌ای است. عدد گزینه را وارد کن:\n1) ثبت‌نام در کل رویداد\n${options}`, "1");
       if (choice === null) return;
-      if (choice === "2") scope = "FIRST_STAGE";
-      else if (choice !== "1") { toast("گزینه ثبت‌نام معتبر نیست."); return; }
+      const index = Number(choice) - 2;
+      if (choice === "1") scope = "EVENT";
+      else if (Number.isInteger(index) && event.stages[index]) { scope = "STAGE"; stage = event.stages[index].id; }
+      else { toast("گزینه ثبت‌نام معتبر نیست."); return; }
     }
-    try { await request(`/events/${id}/register/`, { method: "POST", body: JSON.stringify({ scope }) }); toast(scope === "FIRST_STAGE" ? "برای مرحله اول ثبت‌نام شدی." : "ثبت‌نامت برای کل رویداد انجام شد؛ منتظرت هستیم! 🎉"); await loadMyEvents(); }
+    try { await request(`/events/${id}/register/`, { method: "POST", body: JSON.stringify({ scope, stage }) }); toast(scope === "STAGE" ? "برای مرحله انتخاب‌شده ثبت‌نام شدی." : "ثبت‌نامت برای کل رویداد انجام شد؛ منتظرت هستیم! 🎉"); await loadMyEvents(); }
     catch (error) { toast(error.message); }
   }
   async function loadMyEvents() {
@@ -267,7 +271,7 @@
     try {
       const stages = rows(await request(`/organizer/events/${eventId}/stages/`));
       const list = stages.length ? `<div class="manage-list">${stages.map(stage => `<article class="manage-item"><div><b>${escapeHTML(stage.order)}. ${escapeHTML(stage.title)}</b><small>${escapeHTML(dateParts(stage.start_at).full)} · ${escapeHTML(stage.speaker || "بدون سخنران")}</small></div><span class="row-actions"><button class="row-action" data-edit-stage="${stage.id}">ویرایش</button><button class="row-action danger-action" data-delete-stage="${stage.id}">حذف</button></span></article>`).join("")}</div>` : '<p class="subtle-note">برای این رویداد هنوز مرحله‌ای نساخته‌ای.</p>';
-      showManage("برنامهٔ رویداد", `${list}<form id="stageForm" class="event-form compact-form" data-event="${eventId}"><h3 class="full-field">افزودن مرحله</h3><input type="hidden" name="stage_id"><label class="field-label">شمارهٔ ترتیب<input name="order" type="number" min="1" required></label><label class="field-label">عنوان مرحله<input name="title" required></label><label class="field-label">شروع<input name="start_at" class="jalali-datetime" type="text" dir="ltr" inputmode="numeric" placeholder="۱۴۰۵/۰۹/۲۸ ۱۴:۳۰" autocomplete="off" required></label><label class="field-label">پایان<input name="end_at" class="jalali-datetime" type="text" dir="ltr" inputmode="numeric" placeholder="۱۴۰۵/۰۹/۲۸ ۱۶:۳۰" autocomplete="off" required></label><label class="field-label">سخنران<input name="speaker"></label><label class="field-label">داور<input name="judge"></label><label class="field-label">مربی<input name="coach"></label><label class="field-label full-field">توضیح<textarea name="description" rows="2"></textarea></label><button class="button button-orange form-submit full-field" id="stageSubmit">افزودن مرحله <span>←</span></button><p class="form-message full-field" id="stageMessage" aria-live="polite"></p></form>`);
+      showManage("برنامهٔ رویداد", `${list}<form id="stageForm" class="event-form compact-form" data-event="${eventId}"><h3 class="full-field">افزودن مرحله</h3><input type="hidden" name="stage_id"><label class="field-label">شمارهٔ ترتیب<input name="order" type="number" min="1" required></label><label class="field-label">عنوان مرحله<input name="title" required></label><label class="field-label">ظرفیت مرحله<input name="capacity" type="number" min="1" value="30" required></label><label class="field-label">شروع<input name="start_at" class="jalali-datetime" type="text" dir="ltr" inputmode="numeric" placeholder="۱۴۰۵/۰۹/۲۸ ۱۴:۳۰" autocomplete="off" required></label><label class="field-label">پایان<input name="end_at" class="jalali-datetime" type="text" dir="ltr" inputmode="numeric" placeholder="۱۴۰۵/۰۹/۲۸ ۱۶:۳۰" autocomplete="off" required></label><label class="field-label">سخنران<input name="speaker"></label><label class="field-label">داور<input name="judge"></label><label class="field-label">مربی<input name="coach"></label><label class="field-label full-field">توضیح<textarea name="description" rows="2"></textarea></label><button class="button button-orange form-submit full-field" id="stageSubmit">افزودن مرحله <span>←</span></button><p class="form-message full-field" id="stageMessage" aria-live="polite"></p></form>`);
       $$("[data-edit-stage]", $("#manageBody")).forEach(button => button.addEventListener("click", () => editStage(eventId, button.dataset.editStage)));
       $$("[data-delete-stage]", $("#manageBody")).forEach(button => button.addEventListener("click", () => deleteStage(eventId, button.dataset.deleteStage)));
       $("#stageForm").addEventListener("submit", submitStage);
@@ -276,7 +280,7 @@
   async function editStage(eventId, stageId) {
     try {
       const stage = await request(`/organizer/events/${eventId}/stages/${stageId}/`); const form = $("#stageForm");
-      for (const key of ["order", "title", "description", "speaker", "judge", "coach"]) form.elements[key].value = stage[key] || "";
+      for (const key of ["order", "title", "description", "speaker", "judge", "coach", "capacity"]) form.elements[key].value = stage[key] || "";
       form.elements.start_at.value = localDateTime(stage.start_at); form.elements.end_at.value = localDateTime(stage.end_at); form.elements.stage_id.value = stageId;
       $("#stageSubmit").innerHTML = "ذخیرهٔ تغییرات <span>←</span>";
     } catch (error) { toast(error.message); }

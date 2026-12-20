@@ -132,6 +132,7 @@ class Stage(models.Model):
     speaker = models.CharField(max_length=150, blank=True)
     judge = models.CharField(max_length=150, blank=True)
     coach = models.CharField(max_length=150, blank=True)
+    capacity = models.PositiveIntegerField(default=30, validators=[MinValueValidator(1)])
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -199,16 +200,21 @@ class Registration(models.Model):
 
     class Scope(models.TextChoices):
         EVENT = "EVENT", "Whole event"
+        STAGE = "STAGE", "Specific stage"
         FIRST_STAGE = "FIRST_STAGE", "First stage only"
 
     event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name="registrations")
     participant = models.ForeignKey(User, on_delete=models.CASCADE, related_name="registrations")
+    stage = models.ForeignKey(Stage, on_delete=models.CASCADE, related_name="registrations", null=True, blank=True)
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.REGISTERED)
     scope = models.CharField(max_length=12, choices=Scope.choices, default=Scope.EVENT)
     registered_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        constraints = [models.UniqueConstraint(fields=["event", "participant"], name="unique_registration_per_event")]
+        constraints = [
+            models.UniqueConstraint(fields=["event", "participant", "stage"], name="unique_registration_per_stage"),
+            models.UniqueConstraint(fields=["event", "participant"], condition=models.Q(stage__isnull=True), name="unique_event_registration"),
+        ]
 
 
 class Feedback(models.Model):

@@ -6,7 +6,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from core.api.common import IsParticipant
-from core.models import Event, Registration
+from core.models import Event, Registration, Stage
 from core.serializers import RegistrationSerializer
 
 
@@ -20,27 +20,38 @@ class RegistrationCreateView(APIView):
                 if event.status != Event.Status.PUBLISHED:
                     return Response({"detail": "Only published events accept registrations."}, status=status.HTTP_400_BAD_REQUEST)
                 scope = request.data.get("scope", Registration.Scope.EVENT)
+                stage_id = request.data.get("stage")
                 if scope not in Registration.Scope.values:
-                    return Response({"detail": "scope must be EVENT or FIRST_STAGE."}, status=status.HTTP_400_BAD_REQUEST)
-                if scope == Registration.Scope.FIRST_STAGE and not event.stages.exists():
-                    return Response({"detail": "This event has no stages."}, status=status.HTTP_400_BAD_REQUEST)
-                existing = Registration.objects.filter(event=event, participant=request.user).first()
+                    return Response({"detail": "scope must be EVENT, STAGE, or FIRST_STAGE."}, status=status.HTTP_400_BAD_REQUEST)
+                stage = None
+                if scope == Registration.Scope.FIRST_STAGE:
+                    stage = event.stages.order_by("order").first()
+                    if not stage:
+                        return Response({"detail": "This event has no stages."}, status=status.HTTP_400_BAD_REQUEST)
+                    scope = Registration.Scope.STAGE
+                elif scope == Registration.Scope.STAGE:
+                    if not stage_id:
+                        return Response({"detail": "stage is required for stage registration."}, status=status.HTTP_400_BAD_REQUEST)
+                    stage = get_object_or_404(Stage, pk=stage_id, event=event)
+                elif stage_id:
+                    return Response({"detail": "stage can only be used with STAGE scope."}, status=status.HTTP_400_BAD_REQUEST)
+
+                existing = Registration.objects.filter(event=event, participant=request.user, stage=stage).first()
                 if existing and existing.status == Registration.Status.REGISTERED:
                     return Response({"detail": "You are already registered for this event."}, status=status.HTTP_400_BAD_REQUEST)
-                active_count = Registration.objects.filter(
-                    event=event,
-                    status=Registration.Status.REGISTERED,
-                ).count()
-                if active_count >= event.capacity:
+                capacity = stage.capacity if stage else event.capacity
+                active_count = Registration.objects.filter(event=event, stage=stage, status=Registration.Status.REGISTERED).count()
+                if active_count >= capacity:
                     return Response({"detail": "Event capacity is full."}, status=status.HTTP_400_BAD_REQUEST)
                 if existing:
                     existing.status = Registration.Status.REGISTERED
                     existing.scope = scope
+                    existing.stage = stage
                     existing.registered_at = timezone.now()
-                    existing.save(update_fields=["status", "scope", "registered_at"])
+                    existing.save(update_fields=["status", "scope", "stage", "registered_at"])
                     registration = existing
                 else:
-                    registration = Registration.objects.create(event=event, participant=request.user, scope=scope)
+                    registration = Registration.objects.create(event=event, participant=request.user, stage=stage, scope=scope)
         except IntegrityError:
             return Response({"detail": "You are already registered for this event."}, status=status.HTTP_400_BAD_REQUEST)
         return Response(RegistrationSerializer(registration).data, status=status.HTTP_201_CREATED)
