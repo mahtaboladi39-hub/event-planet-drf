@@ -40,7 +40,8 @@
         <h2>${escapeHTML(item.event_title)}</h2>
         <p>${escapeHTML(item.event_description || "توضیحی برای این رویداد ثبت نشده است.")}</p>
         <dl><div><dt>زمان برگزاری</dt><dd>${escapeHTML(formatDate(item.event_start_at))}</dd></div><div><dt>برگزارکننده</dt><dd>${escapeHTML(item.organizer_name || "ایونت پلنت")}</dd></div><div><dt>ظرفیت</dt><dd>${escapeHTML(item.event_capacity)} نفر</dd></div></dl>
-        <button class="row-action cancel-registration" data-registration="${item.id}">لغو ثبت‌نام</button>
+        <div class="registration-actions"><button class="row-action cancel-registration" data-registration="${item.id}">لغو ثبت‌نام</button>${item.event_status === "FINISHED" ? `<button class="row-action" data-open-feedback="${item.event}">ثبت نظر</button>` : ""}</div>
+        ${item.event_status === "FINISHED" ? `<form class="account-feedback" data-feedback-form="${item.event}" hidden><label>امتیاز<select name="rating" required><option value="5">۵ ــ عالی بود</option><option value="4">۴ ــ خیلی خوب</option><option value="3">۳ ــ خوب بود</option><option value="2">۲ ــ متوسط بود</option><option value="1">۱ ــ ضعیف بود</option></select></label><label>نظر شما<textarea name="comment" rows="3" placeholder="تجربه‌ات را بنویس..."></textarea></label><button class="button button-orange" type="submit">ارسال نظر</button><p class="form-message" data-feedback-message></p></form>` : ""}
       </div>
     </article>`).join("");
     list.querySelectorAll("[data-registration]").forEach(button => button.addEventListener("click", async () => {
@@ -52,6 +53,25 @@
         button.disabled = false;
         showMessage(error.message);
       }
+    }));
+    list.querySelectorAll("[data-open-feedback]").forEach(button => button.addEventListener("click", async () => {
+      const form = list.querySelector(`[data-feedback-form="${button.dataset.openFeedback}"]`);
+      if (!form) return;
+      form.hidden = !form.hidden;
+      if (!form.hidden) {
+        try {
+          const previous = await request(`/events/${button.dataset.openFeedback}/feedback/`);
+          const prior = Array.isArray(previous) ? previous[0] : (previous.results || [])[0];
+          if (prior) { form.querySelector("[data-feedback-message]").textContent = "نظر شما قبلاً ثبت شده است."; form.querySelector("button[type=submit]").disabled = true; }
+        } catch (error) { form.querySelector("[data-feedback-message]").textContent = error.message; }
+      }
+    }));
+    list.querySelectorAll("[data-feedback-form]").forEach(form => form.addEventListener("submit", async event => {
+      event.preventDefault();
+      const values = Object.fromEntries(new FormData(form));
+      values.rating = Number(values.rating);
+      try { await request(`/events/${form.dataset.feedbackForm}/feedback/`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(values) }); form.querySelector("[data-feedback-message]").textContent = "نظر شما با موفقیت ثبت شد."; form.querySelector("button[type=submit]").disabled = true; }
+      catch (error) { form.querySelector("[data-feedback-message]").textContent = error.message; }
     }));
   }
 

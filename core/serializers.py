@@ -239,11 +239,12 @@ class RegistrationSerializer(serializers.ModelSerializer):
     event_start_at = serializers.DateTimeField(source="event.start_at", read_only=True)
     event_end_at = serializers.DateTimeField(source="event.end_at", read_only=True)
     event_capacity = serializers.IntegerField(source="event.capacity", read_only=True)
+    event_status = serializers.CharField(source="event.status", read_only=True)
     organizer_name = serializers.CharField(source="event.organizer.name", read_only=True)
 
     class Meta:
         model = Registration
-        fields = ["id", "event", "event_title", "event_description", "event_start_at", "event_end_at", "event_capacity", "organizer_name", "status", "registered_at"]
+        fields = ["id", "event", "event_title", "event_description", "event_start_at", "event_end_at", "event_capacity", "event_status", "organizer_name", "status", "registered_at"]
         read_only_fields = fields
 
 
