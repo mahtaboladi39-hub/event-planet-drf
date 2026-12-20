@@ -244,7 +244,7 @@ class RegistrationSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Registration
-        fields = ["id", "event", "event_title", "event_description", "event_start_at", "event_end_at", "event_capacity", "event_status", "organizer_name", "status", "registered_at"]
+        fields = ["id", "event", "event_title", "event_description", "event_start_at", "event_end_at", "event_capacity", "event_status", "organizer_name", "status", "scope", "registered_at"]
         read_only_fields = fields
 
 

@@ -459,3 +459,12 @@ The application rejects unsafe production configurations such as a weak or defau
 ## License
 
 See the [LICENSE](LICENSE) file for license details.
+
+## تصمیم ثبت‌نام رویدادهای چندمرحله‌ای
+
+اگر رویداد مرحله داشته باشد، شرکت‌کننده هنگام ثبت‌نام یکی از دو گزینه را انتخاب می‌کند:
+
+- `EVENT`: ثبت‌نام در کل رویداد
+- `FIRST_STAGE`: ثبت‌نام فقط در مرحلهٔ اول
+
+این انتخاب در فیلد `scope` ثبت‌نام ذخیره می‌شود. برای رویداد بدون مرحله، مقدار `EVENT` به‌صورت خودکار استفاده می‌شود. ظرفیت فعلاً در سطح کل رویداد کنترل می‌شود.

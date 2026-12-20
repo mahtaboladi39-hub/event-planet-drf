@@ -155,7 +155,15 @@
   async function registerEvent(id) {
     if (!state.user) { openModal("authModal"); toast("برای ثبت‌نام اول وارد حسابت شو."); return; }
     if (state.user.role !== "PARTICIPANT") { toast("ثبت‌نام رویداد برای حساب شرکت‌کننده است."); return; }
-    try { await request(`/events/${id}/register/`, { method: "POST", body: "{}" }); toast("ثبت‌نامت انجام شد؛ منتظرت هستیم! 🎉"); await loadMyEvents(); }
+    const event = state.events.find(item => String(item.id) === String(id));
+    let scope = "EVENT";
+    if (event?.stages?.length) {
+      const choice = window.prompt("این رویداد چندمرحله‌ای است. عدد گزینه را وارد کن:\n1) ثبت‌نام در کل رویداد\n2) فقط مرحله اول", "1");
+      if (choice === null) return;
+      if (choice === "2") scope = "FIRST_STAGE";
+      else if (choice !== "1") { toast("گزینه ثبت‌نام معتبر نیست."); return; }
+    }
+    try { await request(`/events/${id}/register/`, { method: "POST", body: JSON.stringify({ scope }) }); toast(scope === "FIRST_STAGE" ? "برای مرحله اول ثبت‌نام شدی." : "ثبت‌نامت برای کل رویداد انجام شد؛ منتظرت هستیم! 🎉"); await loadMyEvents(); }
     catch (error) { toast(error.message); }
   }
   async function loadMyEvents() {

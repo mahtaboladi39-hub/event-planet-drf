@@ -197,9 +197,14 @@ class Registration(models.Model):
         REGISTERED = "REGISTERED", "Registered"
         CANCELLED = "CANCELLED", "Cancelled"
 
+    class Scope(models.TextChoices):
+        EVENT = "EVENT", "Whole event"
+        FIRST_STAGE = "FIRST_STAGE", "First stage only"
+
     event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name="registrations")
     participant = models.ForeignKey(User, on_delete=models.CASCADE, related_name="registrations")
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.REGISTERED)
+    scope = models.CharField(max_length=12, choices=Scope.choices, default=Scope.EVENT)
     registered_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

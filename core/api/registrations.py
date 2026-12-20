@@ -19,6 +19,11 @@ class RegistrationCreateView(APIView):
                 event = get_object_or_404(Event.objects.select_for_update(), pk=event_id)
                 if event.status != Event.Status.PUBLISHED:
                     return Response({"detail": "Only published events accept registrations."}, status=status.HTTP_400_BAD_REQUEST)
+                scope = request.data.get("scope", Registration.Scope.EVENT)
+                if scope not in Registration.Scope.values:
+                    return Response({"detail": "scope must be EVENT or FIRST_STAGE."}, status=status.HTTP_400_BAD_REQUEST)
+                if scope == Registration.Scope.FIRST_STAGE and not event.stages.exists():
+                    return Response({"detail": "This event has no stages."}, status=status.HTTP_400_BAD_REQUEST)
                 existing = Registration.objects.filter(event=event, participant=request.user).first()
                 if existing and existing.status == Registration.Status.REGISTERED:
                     return Response({"detail": "You are already registered for this event."}, status=status.HTTP_400_BAD_REQUEST)
@@ -30,11 +35,12 @@ class RegistrationCreateView(APIView):
                     return Response({"detail": "Event capacity is full."}, status=status.HTTP_400_BAD_REQUEST)
                 if existing:
                     existing.status = Registration.Status.REGISTERED
+                    existing.scope = scope
                     existing.registered_at = timezone.now()
-                    existing.save(update_fields=["status", "registered_at"])
+                    existing.save(update_fields=["status", "scope", "registered_at"])
                     registration = existing
                 else:
-                    registration = Registration.objects.create(event=event, participant=request.user)
+                    registration = Registration.objects.create(event=event, participant=request.user, scope=scope)
         except IntegrityError:
             return Response({"detail": "You are already registered for this event."}, status=status.HTTP_400_BAD_REQUEST)
         return Response(RegistrationSerializer(registration).data, status=status.HTTP_201_CREATED)
