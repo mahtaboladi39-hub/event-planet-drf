@@ -9,7 +9,7 @@ from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APITestCase, APIClient
 
-from core.models import Event, Registration, User
+from core.models import Event, Registration, Stage, User
 
 
 PASSWORD = "Pass-1234-Long!"
@@ -115,6 +115,27 @@ class RegistrationTests(APITestCase):
         response = self.client.delete(reverse("cancel-registration", args=[registration.pk]))
 
         self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
+
+    def test_participant_can_register_for_multiple_stages_and_each_stage_has_its_own_capacity(self):
+        self.event.capacity = 1
+        self.event.save(update_fields=["capacity"])
+        first_stage = Stage.objects.create(
+            event=self.event, order=1, title="First", start_at=self.event.start_at,
+            end_at=self.event.start_at + timedelta(minutes=45), capacity=1,
+        )
+        second_stage = Stage.objects.create(
+            event=self.event, order=2, title="Second", start_at=self.event.start_at + timedelta(minutes=45),
+            end_at=self.event.end_at, capacity=1,
+        )
+        self.client.force_authenticate(self.first)
+        first = self.client.post(self.url, {"scope": "STAGE", "stage": first_stage.pk}, format="json")
+        second = self.client.post(self.url, {"scope": "STAGE", "stage": second_stage.pk}, format="json")
+        duplicate = self.client.post(self.url, {"scope": "STAGE", "stage": first_stage.pk}, format="json")
+
+        self.assertEqual(first.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(second.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(duplicate.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(Registration.objects.filter(event=self.event, participant=self.first).count(), 2)
 
 
 @skipUnless(connection.features.has_select_for_update, "Database has no row-level SELECT FOR UPDATE")
