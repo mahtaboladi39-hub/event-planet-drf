@@ -36,6 +36,22 @@ class RegistrationCreateView(APIView):
                 elif stage_id:
                     return Response({"detail": "stage can only be used with STAGE scope."}, status=status.HTTP_400_BAD_REQUEST)
 
+                active_registrations = Registration.objects.filter(
+                    event=event,
+                    participant=request.user,
+                    status=Registration.Status.REGISTERED,
+                )
+                if stage and active_registrations.filter(stage__isnull=True).exists():
+                    return Response(
+                        {"detail": "You already have an active registration for the whole event."},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+                if stage is None and active_registrations.exists():
+                    return Response(
+                        {"detail": "Cancel your active stage registrations before registering for the whole event."},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+
                 existing = Registration.objects.filter(event=event, participant=request.user, stage=stage).first()
                 if existing and existing.status == Registration.Status.REGISTERED:
                     return Response({"detail": "You are already registered for this event."}, status=status.HTTP_400_BAD_REQUEST)

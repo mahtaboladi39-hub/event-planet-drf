@@ -158,13 +158,14 @@ Only published events appear in the public event listing and can accept registra
 
 An event can contain multiple stages. Each stage belongs to one event and has its own order, title, time range, and optional speaker information. Stage order must be unique within its event, and a stage's time range must fit within the event's time range.
 
-**Registration and capacity are event-based, not stage-based.** A participant registers once for the whole event and is registered for all of its stages. The event's capacity is shared by all stages; stages do not have separate registration lists or capacity limits.
+Registration can be made for the whole event (`scope: EVENT`) or for one stage (`scope: STAGE` with that stage's ID). Whole-event registrations use the event capacity; stage registrations use that stage's independent capacity. A participant may register for multiple stages, but cannot have an active whole-event registration and active stage registrations at the same time. Cancel active stage registrations before registering for the whole event, or cancel the whole-event registration before choosing stages. For compatibility, `FIRST_STAGE` is accepted as an alias that registers for the event's first stage.
 
 ### Registrations
 
 - Only `PUBLISHED` events accept registrations.
-- A participant can have only one active registration for an event.
-- The event capacity is checked before a registration is created.
+- A participant can register for multiple distinct stages, once per stage, or register once for the whole event.
+- Whole-event and stage registrations cannot be active together for the same participant and event.
+- Capacity is checked at the selected scope: event capacity for `EVENT`, or the selected stage capacity for `STAGE` / `FIRST_STAGE`.
 - Registration capacity checks are protected by a database transaction and row locking.
 - A participant can cancel their own registration.
 - After cancellation, the participant can register again while the event is still published and capacity is available.
@@ -459,14 +460,3 @@ The application rejects unsafe production configurations such as a weak or defau
 ## License
 
 See the [LICENSE](LICENSE) file for license details.
-
-## تصمیم ثبت‌نام رویدادهای چندمرحله‌ای
-
-اگر رویداد مرحله داشته باشد، شرکت‌کننده هنگام ثبت‌نام یکی از دو گزینه را انتخاب می‌کند:
-
-- `EVENT`: ثبت‌نام در کل رویداد
-- `FIRST_STAGE`: ثبت‌نام فقط در مرحلهٔ اول
-
-این انتخاب در فیلد `scope` ثبت‌نام ذخیره می‌شود. برای رویداد بدون مرحله، مقدار `EVENT` به‌صورت خودکار استفاده می‌شود. ظرفیت فعلاً در سطح کل رویداد کنترل می‌شود.
-
-برای ثبت‌نام مرحله‌ای، هر مرحله فیلد ظرفیت مستقل دارد و شمارش شرکت‌کننده‌ها فقط برای همان مرحله انجام می‌شود. یک کاربر می‌تواند در چند مرحلهٔ یک رویداد ثبت‌نام کند. ثبت‌نام `EVENT` از ظرفیت کل رویداد استفاده می‌کند.

@@ -145,7 +145,11 @@ class EventAttributeDetailView(APIView):
         item = self.get_object(request, event_id, pk)
         serializer = EventAttributeValueSerializer(item, data=request.data)
         serializer.is_valid(raise_exception=True)
-        item = serializer.save()
+        try:
+            with transaction.atomic():
+                item = serializer.save()
+        except (IntegrityError, DjangoValidationError) as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
         return Response(EventAttributeValueSerializer(item).data)
 
     def delete(self, request, event_id, pk):

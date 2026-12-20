@@ -103,6 +103,9 @@ class Event(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
+    class Meta:
+        constraints = [models.CheckConstraint(condition=models.Q(capacity__gte=1), name="event_capacity_min_1")]
+
     def clean(self):
         if self.end_at and self.start_at and self.end_at <= self.start_at:
             raise ValidationError({"end_at": "End time must be after start time."})
@@ -137,7 +140,10 @@ class Stage(models.Model):
 
     class Meta:
         ordering = ["order"]
-        constraints = [models.UniqueConstraint(fields=["event", "order"], name="unique_stage_order_per_event")]
+        constraints = [
+            models.UniqueConstraint(fields=["event", "order"], name="unique_stage_order_per_event"),
+            models.CheckConstraint(condition=models.Q(capacity__gte=1), name="stage_capacity_min_1"),
+        ]
 
     def clean(self):
         if self.end_at and self.start_at and self.end_at <= self.start_at:
@@ -179,7 +185,18 @@ class EventAttributeValue(models.Model):
     value_date = models.DateField(null=True, blank=True)
 
     class Meta:
-        constraints = [models.UniqueConstraint(fields=["event", "attribute"], name="unique_attribute_per_event")]
+        constraints = [
+            models.UniqueConstraint(fields=["event", "attribute"], name="unique_attribute_per_event"),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(value_str__isnull=False, value_int__isnull=True, value_bool__isnull=True, value_date__isnull=True)
+                    | models.Q(value_str__isnull=True, value_int__isnull=False, value_bool__isnull=True, value_date__isnull=True)
+                    | models.Q(value_str__isnull=True, value_int__isnull=True, value_bool__isnull=False, value_date__isnull=True)
+                    | models.Q(value_str__isnull=True, value_int__isnull=True, value_bool__isnull=True, value_date__isnull=False)
+                ),
+                name="event_attr_exactly_one_value",
+            ),
+        ]
 
     def clean(self):
         values = {

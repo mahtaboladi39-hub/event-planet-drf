@@ -137,6 +137,28 @@ class RegistrationTests(APITestCase):
         self.assertEqual(duplicate.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertEqual(Registration.objects.filter(event=self.event, participant=self.first).count(), 2)
 
+    def test_event_and_stage_registration_cannot_coexist_for_one_participant(self):
+        first_stage = Stage.objects.create(
+            event=self.event, order=1, title="First", start_at=self.event.start_at,
+            end_at=self.event.start_at + timedelta(minutes=45), capacity=2,
+        )
+        self.client.force_authenticate(self.first)
+        stage_registration = self.client.post(
+            self.url, {"scope": "STAGE", "stage": first_stage.pk}, format="json"
+        )
+        event_after_stage = self.client.post(self.url, {"scope": "EVENT"}, format="json")
+
+        self.client.force_authenticate(self.second)
+        event_registration = self.client.post(self.url, {"scope": "EVENT"}, format="json")
+        stage_after_event = self.client.post(
+            self.url, {"scope": "STAGE", "stage": first_stage.pk}, format="json"
+        )
+
+        self.assertEqual(stage_registration.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(event_after_stage.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(event_registration.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(stage_after_event.status_code, status.HTTP_400_BAD_REQUEST)
+
 
 @skipUnless(connection.features.has_select_for_update, "Database has no row-level SELECT FOR UPDATE")
 class RegistrationConcurrencyTests(TransactionTestCase):

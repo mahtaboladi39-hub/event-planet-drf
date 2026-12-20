@@ -110,3 +110,22 @@ class DynamicAttributeTests(APITestCase):
         )
 
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_put_duplicate_attribute_value_returns_bad_request(self):
+        first_attribute = Attribute.objects.create(
+            name="First format", slug="first-format", value_type=Attribute.ValueType.STRING
+        )
+        second_attribute = Attribute.objects.create(
+            name="Second format", slug="second-format", value_type=Attribute.ValueType.STRING
+        )
+        original = self.add_value(self.events[0], first_attribute, "online")
+        self.add_value(self.events[0], second_attribute, "in person")
+
+        response = self.client.put(
+            reverse("event-attribute-detail", args=[self.events[0].pk, original.data["id"]]),
+            {"attribute": second_attribute.pk, "value": "hybrid"},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(EventAttributeValue.objects.get(pk=original.data["id"]).value_str, "online")
