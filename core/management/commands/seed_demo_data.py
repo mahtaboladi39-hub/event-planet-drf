@@ -3,7 +3,7 @@ from datetime import timedelta
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
-from core.models import Event, Feedback, Registration, User
+from core.models import Event, Feedback, Registration, Stage, User
 
 
 class Command(BaseCommand):
@@ -108,6 +108,46 @@ class Command(BaseCommand):
                     defaults={"status": Registration.Status.REGISTERED},
                 )
 
+        multi_start = start_base + timedelta(days=14)
+        multi_event, _ = Event.objects.update_or_create(
+            title="Multi-stage Product Design Bootcamp",
+            organizer=organizer,
+            defaults={
+                "description": "A practical three-stage bootcamp from research to a tested prototype.",
+                "category": Event.Category.TECHNOLOGY,
+                "start_at": multi_start,
+                "end_at": multi_start + timedelta(hours=7),
+                "capacity": 60,
+                "status": Event.Status.PUBLISHED,
+            },
+        )
+        stage_data = [
+            (1, "Research and problem framing", "Discover the audience and define the problem.", 0, 2),
+            (2, "Idea and interaction design", "Turn findings into a clear product flow.", 2, 4),
+            (3, "Prototype review", "Present a prototype and receive practical feedback.", 5, 7),
+        ]
+        for order, title, description, start_hour, end_hour in stage_data:
+            Stage.objects.update_or_create(
+                event=multi_event,
+                order=order,
+                defaults={
+                    "title": title,
+                    "description": description,
+                    "start_at": multi_start + timedelta(hours=start_hour),
+                    "end_at": multi_start + timedelta(hours=end_hour),
+                    "speaker": "Event Planet Team",
+                },
+            )
+        for participant in participants[:4]:
+            Registration.objects.update_or_create(
+                event=multi_event,
+                participant=participant,
+                defaults={
+                    "status": Registration.Status.REGISTERED,
+                    "scope": Registration.Scope.FIRST_STAGE if participant == participants[0] else Registration.Scope.EVENT,
+                },
+            )
+
         finished_start = start_base - timedelta(days=30)
         for sample in self.FINISHED_EVENTS:
             start_at = finished_start + timedelta(days=sample["days_ago"])
@@ -138,7 +178,7 @@ class Command(BaseCommand):
 
         self.stdout.write(
             self.style.SUCCESS(
-                f"Demo data ready: {len(self.EVENTS)} published events, {len(self.FINISHED_EVENTS)} finished events "
+                f"Demo data ready: {len(self.EVENTS) + 1} published events, {len(self.FINISHED_EVENTS)} finished events "
                 f"with sample reviews, and {len(participants)} participants ({created_events} new events)."
             )
         )
