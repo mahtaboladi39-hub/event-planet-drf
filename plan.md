@@ -247,8 +247,8 @@ The task is complete only when:
 - [x] Role-based access and event ownership are enforced at API level.
 - [x] Registration capacity and duplicate constraints are safe under concurrent requests to the extent supported by the database/test setup.
 - [x] Feedback and results obey event lifecycle and participant eligibility rules.
-- [ ] Docker Compose build, startup, migrations, database health, service logs, and HTTP health response verified for the final migration set.
-- [ ] `manage.py check`, migration consistency check, and automated tests pass against the final migration set.
+- [x] Docker Compose build, startup, migrations, database health, service logs, and HTTP health response verified for the final migration set.
+- [x] `manage.py check`, migration consistency check, and automated tests pass against the final migration set.
 - [x] README and this plan accurately describe the delivered implementation.
 - [x] The final agent response lists changes, tests actually executed, their results, and remaining risks.
 
@@ -258,8 +258,8 @@ The task is complete only when:
 - Registration API requests lock the parent event and reject active whole-event plus stage registrations for the same participant. A participant can still register for multiple separate stages. The API regression test covered both orderings.
 - Replaced the stale event-only registration text in `README.md` with the implemented scope and capacity rules, and removed the contradictory mojibake appendix.
 - Added migration `0010` to align the Stage capacity validator with the model. Added migration `0011` and matching model constraints for minimum event/stage capacity and exactly one populated EAV value column. PostgreSQL preflight found zero existing rows violating these new constraints.
-- The complete 54-test suite passed against PostgreSQL after fixes to the PUT handler, registration API, README, and migration `0010`. Migration `0011` was added afterward, so the full suite has not yet been run against the final source state.
-- `makemigrations --check --dry-run` reports no model changes pending. Its local PostgreSQL migration-history check warned that local credentials were rejected; this does not verify applied migration state.
-- Docker Compose had previously rebuilt successfully with PostgreSQL healthy, migrations through `0010` applied, and `/api/v1/health/` returning HTTP 200. Verification of `0011` and the final test run is blocked because Docker Desktop stopped with a WSL data-disk formatting error (`mkfs` failed on `/dev/sde`); the final `docker compose up --build -d` then failed with Docker's overlay metadata database becoming read-only.
+- The complete 54-test suite passed against PostgreSQL with the final source and migration `0011` applied. `manage.py check` reported no issues, and `makemigrations --check --dry-run` reported no changes.
+- Docker Compose rebuilt and started successfully. PostgreSQL reported healthy, all core migrations through `0011` were applied, and `/api/v1/health/` returned HTTP 200 with `{"status":"ok"}`. The web logs confirmed the migration application and Gunicorn startup.
+- The database has unique indexes for one event registration and one registration per stage. The prohibition on mixing active event-level and stage-level registrations is enforced in the API transaction while locking the event row; it is not a cross-scope database constraint. EAV stores exactly one populated typed column at the database level; matching that column to the Attribute's declared type is checked by the serializer/model validation path.
 - The two old ZIP archives were removed from `tmp/delivery`. No ZIP files remain under `tmp/`.
-- Final completion remains pending until Docker Desktop is repaired and migration `0011`, the full PostgreSQL suite, and the health endpoint are verified against the final source state.
+- All listed final verification steps are complete for the checked source state.
